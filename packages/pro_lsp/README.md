@@ -11,20 +11,17 @@ import 'package:pro_lsp/pro_lsp.dart';
 void main() async {
   final server = LspServer();
 
-  server.general.onInitialize((params, context) async {
-    return const InitializeResult(
-      capabilities: ServerCapabilities(hoverProvider: .bool(true)),
+  server.general.onInitialize(
+    (params, context) => InitializeResult(
+      capabilities: server.inferCapabilities(),
       serverInfo: (name: 'my-dart-lsp', version: '1.0.0'),
-    );
-  });
+    ),
+  );
 
-  server.textDocument.onHover((params, context) async {
-    return Hover(
-      contents: HoverContents.markupContent(
-        MarkupContent(kind: .markdown, value: '`${params.textDocument.uri}`'),
-      ),
-    );
-  });
+  // Handlers accept FutureOr<T>, so synchronous handlers need no `async`.
+  server.textDocument.onHover(
+    (params, context) => '`${params.textDocument.uri}`'.toMarkdownHover(),
+  );
 
   // Blocks until the client exits. `shutdown`/`exit` are handled for you.
   await server.listen();
@@ -51,12 +48,12 @@ void main() async {
   `shutdown`/`exit` defaults.
 * **Cancellation both ways** via `CancellationToken`, plus `timeout` on outgoing
   requests.
-* **Typed errors** — everything surfaces as `LspException`; you never touch the
-  transport's `RpcException`.
-* **Pluggable & extensible** — modular `LspFeature`s, middleware, and a built-in
-  service container (DI).
-* **Transport-agnostic framing** over stdio, TCP, or any byte stream via
-  `LspByteStreamChannel`.
+* **Typed errors** — everything surfaces as `LspException` over a
+  dependency-free internal JSON-RPC 2.0 peer.
+* **Pluggable & extensible** — modular `LspFeature`s, middleware, custom-method
+  helpers, capability inference, and a built-in service container (DI).
+* **Transport-agnostic framing** over stdio, TCP, any byte stream via
+  `LspByteStreamChannel`, or pre-decoded JSON channels via `fromJsonChannel`.
 
 ---
 

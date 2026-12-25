@@ -72,6 +72,33 @@ if (d.isLocation) {
 } else if (d.isLocationList) {
   useAll(d.asLocationList!); // List<Location>?
 }
+
+// Or match exhaustively with `.when(...)` / partially with `.maybeWhen(...)`.
+final summary = d.when(
+  location: (loc) => loc.uri,
+  locationList: (locs) => '${locs.length} locations',
+);
+final firstUri = d.maybeWhen(
+  location: (loc) => loc.uri,
+  orElse: () => null,
+);
+```
+
+### Convenience extensions
+
+`pro_lsp` exports lightweight helpers for everyday position, range, and hover
+operations (`src/extensions/model_extensions.dart`):
+
+```dart
+const start = Position(line: 1, character: 0);
+const end = Position(line: 1, character: 10);
+const range = Range(start: start, end: end);
+
+assert(start < end);
+assert(range.contains(const Position(line: 1, character: 4)));
+assert(!range.isCollapsed);
+
+final hover = '**Hello**'.toMarkdownHover(range: range);
 ```
 
 > **`asX` getters are nullable.** They return `null` both when the union is not

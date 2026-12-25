@@ -11,7 +11,9 @@ extension ResolvedTypeCheckX on ResolvedType {
           ctx.classNames.contains(ref.name) ||
           ctx.sealedUnionNames.contains(ref.name) ||
           ctx.scalarUnionNames.contains(ref.name) ||
-          (ctx.enumMap[ref.name]?.supportsCustomValues ?? false),
+          (ctx.enumMap[ref.name]?.supportsCustomValues ?? false) ||
+          ((ctx.aliasMap[ref.name]?.type ?? ref.type) is! UnionType &&
+              (ctx.aliasMap[ref.name]?.type ?? ref.type).hasToJson(ctx)),
     EnumType(:final ref) => ref.supportsCustomValues,
     _ => false,
   };
@@ -21,7 +23,9 @@ extension ResolvedTypeCheckX on ResolvedType {
     EnumType(:final ref) => !ref.supportsCustomValues,
     AliasType(:final ref) => switch (ctx.enumMap[ref.name]) {
       final en? => !en.supportsCustomValues,
-      null => false,
+      null =>
+        (ctx.aliasMap[ref.name]?.type ?? ref.type) is! UnionType &&
+            (ctx.aliasMap[ref.name]?.type ?? ref.type).isClosedEnum(ctx),
     },
     _ => false,
   };
@@ -193,14 +197,26 @@ extension ResolvedTypeCheckX on ResolvedType {
     CodegenContext ctx,
   ) {
     if (parentUnion != null) {
-      ResolvedType resolveAlias(ResolvedType t) => switch (t.nonNull) {
-        AliasType(:final ref) => ctx.aliasMap[ref.name]?.type ?? t.nonNull,
-        _ => t.nonNull,
-      };
+      int countListBranches(ResolvedType t, [Set<String>? seen]) {
+        final visited = seen ?? <String>{};
+        return switch (t.nonNull) {
+          ListType() => 1,
+          AliasType(:final ref) =>
+            visited.add(ref.name)
+                ? countListBranches(
+                    ctx.aliasMap[ref.name]?.type ?? ref.type,
+                    visited,
+                  )
+                : 0,
+          UnionType(:final items) => items.fold(
+            0,
+            (sum, item) => sum + countListBranches(item, visited),
+          ),
+          _ => 0,
+        };
+      }
 
-      final hasMultipleLists =
-          parentUnion.items.where((t) => resolveAlias(t) is ListType).length >
-          1;
+      final hasMultipleLists = countListBranches(parentUnion) > 1;
 
       if (hasMultipleLists) {
         final isList = val.isA(refer('List'));
@@ -214,7 +230,9 @@ extension ResolvedTypeCheckX on ResolvedType {
           parentUnion,
         );
 
-        return isList.and(isEmpty.or(elementCheck));
+        final emitter = DartEmitter.scoped(useNullSafetySyntax: true);
+        final rhs = isEmpty.or(elementCheck).accept(emitter).toString();
+        return isList.and(CodeExpression(Code('($rhs)')));
       }
     }
 
@@ -245,6 +263,13 @@ extension ResolvedTypeCheckX on ResolvedType {
                 .equalTo(literalString(check.literalValue!));
             return isMap.and(hasLiteral);
           }
+          if (check.dartIsType != null) {
+            return isMap.and(
+              mapVal
+                  .index(literalString(check.fieldName))
+                  .isA(refer(check.dartIsType!)),
+            );
+          }
           final hasKey = mapVal.property('containsKey').call([
             literalString(check.fieldName),
           ]);
@@ -261,6 +286,14 @@ extension ResolvedTypeCheckX on ResolvedType {
                   .index(literalString(other.fieldName))
                   .equalTo(literalString(other.literalValue!));
               cond = cond.and(hasOtherLiteral.negate());
+            } else if (other.dartIsType != null) {
+              final emitter = DartEmitter.scoped(useNullSafetySyntax: true);
+              final target = mapVal
+                  .index(literalString(other.fieldName))
+                  .accept(emitter);
+              cond = cond.and(
+                CodeExpression(Code('$target is! ${other.dartIsType!}')),
+              );
             } else {
               final hasKey = mapVal.property('containsKey').call([
                 literalString(other.fieldName),
@@ -276,8 +309,10 @@ extension ResolvedTypeCheckX on ResolvedType {
   }
 
   /// Validates all required (non-optional) properties — including inherited
-  /// properties from `extends$` and `mixins$` — and checks exact values for
-  /// required [StringLiteralType] fields.
+  /// properties from `extends$` and `mixins$` — checks exact values for
+  /// required [StringLiteralType] fields, and disambiguates sibling structs
+  /// in [parentUnion] that share the exact same required property names (e.g.
+  /// `SymbolInformation` vs `WorkspaceSymbol` in `SymbolResult`).
   Expression _buildRequiredPropertiesCheck(
     ResolvedType type,
     Expression val,
@@ -314,6 +349,109 @@ extension ResolvedTypeCheckX on ResolvedType {
         cond = cond.and(
           mapVal.property('containsKey').call([literalString(req.name)]),
         );
+      }
+    }
+
+    if (parentUnion != null) {
+      final siblings = <ResolvedType>[];
+      final seenAliases = <String>{};
+      final seenStructs = <String>{};
+      void collectStructs(ResolvedType t) {
+        final nt = t.nonNull;
+        switch (nt) {
+          case ClassType() || InlineRecord():
+            if (seenStructs.add(ctx.singleStructKey(nt))) {
+              siblings.add(nt);
+            }
+          case ListType(:final element):
+            collectStructs(element);
+          case UnionType(:final items):
+            items.forEach(collectStructs);
+          case AliasType(:final ref) when seenAliases.add(ref.name):
+            collectStructs(ctx.aliasMap[ref.name]?.type ?? ref.type);
+          default:
+        }
+      }
+
+      collectStructs(parentUnion);
+
+      final myKey = ctx.singleStructKey(actual);
+      final myReqNames = {for (final p in reqProps) p.name};
+      final myAllProps = ctx.variantPropertiesMap(actual);
+      final checkedNested = <String>{};
+      final excludedOpt = <String>{};
+      final emitter = DartEmitter.scoped(useNullSafetySyntax: true);
+
+      for (final other in siblings) {
+        if (ctx.singleStructKey(other) == myKey) {
+          continue;
+        }
+        final otherProps = ctx.variantPropertiesMap(other);
+        final otherReqNames = {
+          for (final e in otherProps.entries)
+            if (!e.value.optional) e.key,
+        };
+        if (otherReqNames.length != myReqNames.length ||
+            !otherReqNames.containsAll(myReqNames)) {
+          continue;
+        }
+
+        // 1) Require nested ClassType structure when sibling's same-named
+        //    property is wider (e.g. Location vs WorkspaceSymbolLocation).
+        for (final req in reqProps) {
+          final myPropType = ctx.unwrapNonUnionAlias(req.type.nonNull);
+          final otherProp = otherProps[req.name];
+          if (myPropType case ClassType(
+            ref: final subCls,
+          ) when otherProp != null && checkedNested.add(req.name)) {
+            final otherPropType = ctx.unwrapNonUnionAlias(
+              otherProp.type.nonNull,
+            );
+            final sameClass =
+                otherPropType is ClassType &&
+                otherPropType.ref.name == subCls.name;
+            if (!sameClass) {
+              final subReqProps = ctx
+                  .allProperties(subCls)
+                  .where((p) => !p.optional)
+                  .toList(growable: false);
+              if (subReqProps.isNotEmpty) {
+                final fieldAccess = mapVal
+                    .index(literalString(req.name))
+                    .accept(emitter)
+                    .toString();
+                final castField = '($fieldAccess as Map<String, dynamic>)';
+                final keyChecks = [
+                  for (final sr in subReqProps)
+                    "$castField.containsKey('${sr.name}')",
+                ].join(' && ');
+                cond = cond.and(
+                  CodeExpression(
+                    Code(
+                      '($fieldAccess is ${subCls.name} || '
+                      '($fieldAccess is Map<String, dynamic> && $keyChecks))',
+                    ),
+                  ),
+                );
+              }
+            }
+          }
+        }
+
+        // 2) Exclude optional keys that belong exclusively to the sibling
+        //    (e.g. `data` on WorkspaceSymbol, `deprecated` on
+        //    SymbolInformation).
+        for (final e in otherProps.entries) {
+          if (e.value.optional &&
+              !myAllProps.containsKey(e.key) &&
+              excludedOpt.add(e.key)) {
+            cond = cond.and(
+              mapVal.property('containsKey').call([
+                literalString(e.key),
+              ]).negate(),
+            );
+          }
+        }
       }
     }
 

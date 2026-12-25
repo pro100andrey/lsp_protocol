@@ -86,6 +86,42 @@ server.general.onInitialize((params, context) async {
 The client stores these in `client.serverCapabilities` once `start()` returns,
 so it can branch on what you advertised.
 
+You can also derive `ServerCapabilities` automatically from the handlers you
+already registered using `server.inferCapabilities(...)` (including resolve
+providers, `prepareRename`, `workspaceDiagnostics`, file operations, save
+events, `executeCommand`, and `onTypeFormatting`):
+
+```dart
+server.general.onInitialize(
+  (params, context) => InitializeResult(
+    capabilities: server.inferCapabilities(
+      syncKind: .incremental,
+      executeCommands: ['my.command'],
+    ),
+    serverInfo: (name: 'my-dart-lsp', version: '1.0.0'),
+  ),
+);
+```
+
+Handlers accept `FutureOr<T>`, so callbacks that do not `await` can be plain
+synchronous functions.
+
+### Custom methods & progress helpers
+
+Use `onCustomRequest`, `onCustomNotification`, `sendCustomRequest`, and
+`sendCustomNotification` directly on `LspServer` / `LspClient` for non-spec
+methods, and the `WorkDoneProgress` helpers on `server.client` to report
+progress:
+
+```dart
+server.onCustomRequest('custom/ping', (params, context) => {'echo': params});
+
+server.client
+  ..beginProgress(token, title: 'Indexing', percentage: 0)
+  ..reportProgress(token, message: 'Halfway', percentage: 50)
+  ..endProgress(token, message: 'Done');
+```
+
 ---
 
 ## Talking back to the client

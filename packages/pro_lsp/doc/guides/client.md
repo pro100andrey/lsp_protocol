@@ -18,8 +18,9 @@ A client has two halves:
 - **Incoming** (`client.<namespace>.on*`) — handlers for messages the *server*
   sends to you: diagnostics, window messages, configuration requests, and so on.
 
-Construct one from stdio (`LspClient()`) or from any byte stream
-(`LspClient.fromChannel(channel)`), which applies LSP framing for you.
+Construct one from stdio (`LspClient()`), from any byte stream
+(`LspClient.fromChannel(channel)`), or from a pre-decoded JSON channel
+(`LspClient.fromJsonChannel(channel)`).
 
 ---
 
@@ -153,6 +154,15 @@ client.server.general.initialized(const InitializedParams());
 
 Calling `listen()` after the client is already listening (including after
 `start()`) throws a `StateError`.
+
+## Graceful shutdown
+
+Call `await client.shutdown()` to send `shutdown`, emit `exit`, and close the
+underlying transport cleanly:
+
+```dart
+await client.shutdown(timeout: const Duration(seconds: 5));
+```
 
 ---
 

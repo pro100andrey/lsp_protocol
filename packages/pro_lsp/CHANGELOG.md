@@ -1,5 +1,106 @@
 # Changelog
 
+## 0.3.0
+
+### Breaking changes
+
+* Removed the `package:json_rpc_2` dependency in favor of an internal,
+  dependency-free JSON-RPC 2.0 peer (`JsonRpcPeer`).
+* Normalized acronym casing per Effective Dart in generated identifiers:
+  `LSPAny.lspObject` / `LSPAny.lspArray` and `PositionEncodingKind.utf16` /
+  `utf8` / `utf32`.
+* Switched method enum and handler/sender names to namespace-relative camelCase
+  for multi-segment paths (e.g. `semanticTokensFull`,
+  `semanticTokensFullDelta`, `semanticTokensRange`, `workDoneProgressCreate`,
+  `workDoneProgressCancel`, `foldingRangeRefresh`, `textDocumentDiagnostic`,
+  `workspaceDiagnostic`).
+* Eliminated untyped `Object` leaks by recursively lifting inline unions and
+  preserving nested Dart 3 record types:
+  * `textDocument/codeAction` now returns `List<CodeActionResultItem>?`
+    instead of `List<Object>?`.
+  * `relatedDocuments` on diagnostic reports now uses typed
+    `*RelatedDocumentsValue` union maps instead of `Map<String, Object>`.
+  * `CompletionList.itemDefaults.editRange` now uses
+    `CompletionListItemDefaultsEditRange?`.
+  * `SemanticTokensClientCapabilities.requests` now uses
+    `SemanticTokensClientCapabilitiesRequestsRange?` and
+    `SemanticTokensClientCapabilitiesRequestsFull?`.
+  * `NotebookDocumentSyncOptionsNotebookSelectorItem` now uses typed
+    `NotebookDocumentSyncOptionsNotebookSelectorItemNotebook` and
+    `List<({String language})>`.
+  * `NotebookDocumentChangeEvent.cells.textContent` now uses
+    `List<({VersionedTextDocumentIdentifier document, List<TextDocumentContentChangeEvent> changes})>?`.
+* Preserved all three branches of `TextDocumentFilter` (`language`, `scheme`,
+  `pattern`) and `NotebookDocumentFilter` (`notebookType`, `scheme`,
+  `pattern`).
+* `Client*Handlers` notification registration methods now return
+  `void Function()` unsubscribe callbacks (matching server notification
+  handlers).
+
+### Added
+
+* Request and notification handlers now accept `FutureOr<T>` / `FutureOr<void>`,
+  allowing zero-boilerplate synchronous handlers alongside `async` callbacks.
+* Generated exhaustive `.when<R>(...)` and partial `.maybeWhen<R>(orElse: ..., ...)`
+  pattern-matching methods on all union extension types.
+* Added `LspServer.fromJsonChannel` and `LspClient.fromJsonChannel` for
+  pre-decoded JSON-RPC transports (WebSockets, worker isolates, in-memory
+  tests).
+* Added `LspClient.shutdown({Duration? timeout})` to send `shutdown`, send
+  `exit`, and close the client cleanly.
+* Added `CapabilitiesInferer` and `server.inferCapabilities(...)` to auto-infer
+  `ServerCapabilities` from registered handlers — including all six `*/resolve`
+  providers, `prepareRename`, `workspaceDiagnostics`, all six
+  `workspace.fileOperations` entries, `willSave` / `willSaveWaitUntil` /
+  `didSave`, `executeCommand`, and `onTypeFormatting`.
+* Added `CustomLspMethod` / `LSPMethod.custom(...)` and direct custom-method
+  helpers on `LspEndpoint` (`onCustomRequest`, `onCustomNotification`,
+  `sendCustomRequest`, `sendCustomNotification`).
+* Moved DI helpers (`register`, `resolve`, `tryResolve`) onto `LspEndpoint` and
+  added `resolve` / `tryResolve` / `context` / `isNotification` on
+  `LspIncomingRequest`.
+* Added `LspErrorCodes.serverCancelled` (`-32802`) and
+  `LspErrorCodes.requestFailed` (`-32803`) plus matching `LspException`
+  factories.
+* Added ergonomics extensions in `model_extensions.dart`: `Position` comparison
+  operators, `Range` helpers (`isCollapsed`, `contains`, `containsRange`,
+  `overlaps`), `String` helpers (`toMarkdown`, `toPlainText`,
+  `toMarkdownHover`, `toPlainTextHover`), and typed `WorkDoneProgress` helpers
+  (`beginProgress`, `reportProgress`, `endProgress`, `asWorkDoneBegin`,
+  `asWorkDoneReport`, `asWorkDoneEnd`).
+
+### Fixed & Optimized
+
+* Replaced `json_rpc_2` with an internal JSON-RPC 2.0 peer that propagates exact
+  wire IDs for parameterless requests (`shutdown`, `workspace/*/refresh`),
+  triggers `$/cancelRequest` immediately before sibling batch items, replies
+  with `-32700 Parse error` on framing/JSON `FormatException`s, preserves
+  `LspException.data` verbatim, and supports clean handler replacement and
+  notification re-subscription.
+* Hardened and accelerated `LspByteStreamChannel`: strict line-anchored
+  `Content-Length` parsing, O(N) incremental header scanning, fused
+  UTF-8 + JSON chunked decoding via `ByteConversionSink.addSlice`, direct ASCII
+  `Content-Length` header writing, 64 KB buffer retention hysteresis, and
+  zero-copy multi-chunk writes for payloads over 64 KB.
+* Optimized runtime hot paths: lazy `StreamController` inside
+  `CancellationToken`, copy-on-write notification handler lists, precompiled
+  middleware chain, and collection-`for` list encoding/decoding in generated
+  code.
+* Fixed union runtime bugs: eliminated `value is ErasedExtType` checks across
+  all generated unions, fixed literal tag discrimination for `CreateFile` /
+  `RenameFile` / `DeleteFile`, fixed `DefinitionLink` / `DeclarationLink` alias
+  serialization and decoding, fixed `CodeAction` (with embedded `command`) vs
+  `Command` discrimination, fixed `WorkspaceSymbol` (without `range`) vs
+  `SymbolInformation` discrimination, fixed `&&`/`||` precedence on nullable
+  list-union `is*` getters, and fixed `List<LSPAny>` null handling in
+  `workspace/configuration`.
+* Fixed lifecycle edge cases: rejected duplicate `initialize` without resetting
+  state, allowed spec-compliant server→client messages during client
+  `initializing`, rejected duplicate in-flight incoming request IDs with
+  `-32600 Invalid Request`, cleaned up timed-out outgoing requests via
+  `abandonRequest`, and reverted client state to `initialized` if `shutdown`
+  fails.
+
 ## 0.2.1
 
 * **Fixed: nullable-union request results crashed on a `null` response.** Typed

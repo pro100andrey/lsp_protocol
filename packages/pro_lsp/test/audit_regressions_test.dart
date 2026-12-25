@@ -1096,5 +1096,134 @@ void main() {
         );
       },
     );
+
+    test(
+      'DefinitionResult and DeclarationResult serialize and decode '
+      'LocationLink lists accurately',
+      () {
+        const range = Range(
+          start: Position(line: 0, character: 0),
+          end: Position(line: 0, character: 4),
+        );
+        const link = LocationLink(
+          targetUri: 'file:///target.dart',
+          targetRange: range,
+          targetSelectionRange: range,
+        );
+        const loc = Location(uri: 'file:///loc.dart', range: range);
+
+        final linkResult = DefinitionResult.definitionLinkList([link]);
+        final linkJson = linkResult.toJson()! as List;
+        expect(linkJson.single, isA<Map<String, dynamic>>());
+
+        final decodedLink = DefinitionResult.fromJson(linkJson);
+        expect(decodedLink.isDefinitionLinkList, isTrue);
+        expect(decodedLink.isDefinition, isFalse);
+        expect(
+          decodedLink.asDefinitionLinkList!.single.targetUri,
+          'file:///target.dart',
+        );
+        expect(
+          decodedLink.when(
+            definition: (_) => 'def',
+            definitionLinkList: (links) => 'links:${links.single.targetUri}',
+            nullValue: () => 'null',
+          ),
+          'links:file:///target.dart',
+        );
+
+        final decodedLoc = DefinitionResult.fromJson([loc.toJson()]);
+        expect(decodedLoc.isDefinition, isTrue);
+        expect(decodedLoc.isDefinitionLinkList, isFalse);
+        expect(
+          decodedLoc.when(
+            definition: (d) => 'def:${d.asLocationList!.single.uri}',
+            definitionLinkList: (_) => 'links',
+            nullValue: () => 'null',
+          ),
+          'def:file:///loc.dart',
+        );
+
+        final declResult = DeclarationResult.declarationLinkList([link]);
+        final decodedDecl = DeclarationResult.fromJson(declResult.toJson());
+        expect(decodedDecl.isDeclarationLinkList, isTrue);
+        expect(decodedDecl.isDeclaration, isFalse);
+        expect(
+          decodedDecl.asDeclarationLinkList!.single.targetUri,
+          'file:///target.dart',
+        );
+      },
+    );
+
+    test(
+      'CodeActionResultItem distinguishes CodeAction with embedded Command '
+      'from standalone Command',
+      () {
+        const cmd = Command(title: 'Run', command: 'dart.fix');
+        final actionWithCmd = CodeActionResultItem.codeAction(
+          const CodeAction(title: 'Fix', command: cmd),
+        );
+        final decodedAction = CodeActionResultItem.fromJson(
+          actionWithCmd.toJson(),
+        );
+        expect(decodedAction.isCodeAction, isTrue);
+        expect(decodedAction.isCommand, isFalse);
+        expect(decodedAction.asCommand, isNull);
+        expect(decodedAction.asCodeAction?.command?.command, 'dart.fix');
+        expect(
+          decodedAction.when(
+            command: (_) => 'command',
+            codeAction: (a) => 'action:${a.command?.command}',
+          ),
+          'action:dart.fix',
+        );
+
+        final cmdItem = CodeActionResultItem.command(cmd);
+        final decodedCmd = CodeActionResultItem.fromJson(cmdItem.toJson());
+        expect(decodedCmd.isCommand, isTrue);
+        expect(decodedCmd.isCodeAction, isFalse);
+        expect(decodedCmd.asCommand?.command, 'dart.fix');
+      },
+    );
+
+    test(
+      'null list-union results do not throw on is* getters',
+      () {
+        final docNull = DocumentSymbolResult.nullValue();
+        expect(docNull.isSymbolInformationList, isFalse);
+        expect(docNull.isDocumentSymbolList, isFalse);
+
+        final symNull = SymbolResult.nullValue();
+        expect(symNull.isSymbolInformationList, isFalse);
+        expect(symNull.isWorkspaceSymbolList, isFalse);
+
+        final defNull = DefinitionResult.nullValue();
+        expect(defNull.isDefinition, isFalse);
+        expect(defNull.isDefinitionLinkList, isFalse);
+      },
+    );
+
+    test(
+      'SymbolResult discriminates lazy WorkspaceSymbol without range',
+      () {
+        final ws = WorkspaceSymbol(
+          name: 'MyClass',
+          kind: SymbolKind.class$,
+          location: .uri(uri: 'file:///a.dart'),
+        );
+        final decoded = SymbolResult.fromJson([ws.toJson()]);
+        expect(decoded.isSymbolInformationList, isFalse);
+        expect(decoded.isWorkspaceSymbolList, isTrue);
+        expect(
+          decoded.when(
+            symbolInformationList: (_) => 'symInfo',
+            workspaceSymbolList: (items) =>
+                'ws:${items.single.location.asUri?.uri}',
+            nullValue: () => 'null',
+          ),
+          'ws:file:///a.dart',
+        );
+      },
+    );
   });
 }

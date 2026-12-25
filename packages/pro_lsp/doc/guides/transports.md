@@ -57,6 +57,17 @@ void main() async {
 The client side is symmetric — `LspClient.fromChannel(channel)` over the same
 kind of `StreamChannel`.
 
+## Pre-decoded JSON channels
+
+If your transport already delivers decoded JSON-RPC messages (for example a
+WebSocket wrapper, a Dart isolate port, or an in-memory test harness), use
+`fromJsonChannel` to skip `Content-Length` byte framing:
+
+```dart
+final server = LspServer.fromJsonChannel(jsonChannel);
+final client = LspClient.fromJsonChannel(otherJsonChannel);
+```
+
 ---
 
 ## Low-level framing

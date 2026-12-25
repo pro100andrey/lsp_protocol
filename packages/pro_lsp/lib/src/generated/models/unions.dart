@@ -2665,7 +2665,8 @@ extension type const ServerCapabilitiesNotebookDocumentSync._(Object value) {
   bool get isNotebookDocumentSyncOptions =>
       value is NotebookDocumentSyncOptions ||
       value is Map<String, dynamic> &&
-          (value as Map<String, dynamic>).containsKey('notebookSelector');
+          (value as Map<String, dynamic>).containsKey('notebookSelector') &&
+          !(value as Map<String, dynamic>).containsKey('id');
 
   NotebookDocumentSyncOptions? get asNotebookDocumentSyncOptions =>
       value is NotebookDocumentSyncOptions
@@ -5244,9 +5245,8 @@ extension type const ImplementationResult._(Object? value) {
   factory ImplementationResult.definition(Definition value) =>
       ImplementationResult._(value.toJson());
 
-  const factory ImplementationResult.definitionLinkList(
-    List<DefinitionLink> value,
-  ) = ImplementationResult._;
+  factory ImplementationResult.definitionLinkList(List<DefinitionLink> value) =>
+      ImplementationResult._([for (final e in value) e.toJson()]);
 
   factory ImplementationResult.nullValue() =>
       const ImplementationResult._(null);
@@ -5258,15 +5258,45 @@ extension type const ImplementationResult._(Object? value) {
       value is Map<String, dynamic> &&
           (value! as Map<String, dynamic>).containsKey('uri') &&
           (value! as Map<String, dynamic>).containsKey('range') ||
-      value is List;
+      value is List &&
+          ((value! as List).isEmpty ||
+              (value! as List).first is Location ||
+              (value! as List).first is Map<String, dynamic> &&
+                  ((value! as List).first! as Map<String, dynamic>).containsKey(
+                    'uri',
+                  ) &&
+                  ((value! as List).first! as Map<String, dynamic>).containsKey(
+                    'range',
+                  ));
 
   Definition? get asDefinition =>
       isDefinition ? Definition.fromJson(value!) : null;
 
-  bool get isDefinitionLinkList => value is List;
+  bool get isDefinitionLinkList =>
+      value is List &&
+      ((value! as List).isEmpty ||
+          (value! as List).first is LocationLink ||
+          (value! as List).first is Map<String, dynamic> &&
+              ((value! as List).first! as Map<String, dynamic>).containsKey(
+                'targetUri',
+              ) &&
+              ((value! as List).first! as Map<String, dynamic>).containsKey(
+                'targetRange',
+              ) &&
+              ((value! as List).first! as Map<String, dynamic>).containsKey(
+                'targetSelectionRange',
+              ));
 
-  List<DefinitionLink>? get asDefinitionLinkList => isDefinitionLinkList
-      ? (value! as List).cast<DefinitionLink>().toList()
+  List<DefinitionLink>? get asDefinitionLinkList =>
+      value! is List<DefinitionLink>
+      ? value! as List<DefinitionLink>
+      : isDefinitionLinkList
+      ? [
+          for (final e in (value!) as List)
+            e is LocationLink
+                ? e
+                : LocationLink.fromJson(e as Map<String, dynamic>),
+        ]
       : null;
 
   bool get isNull => value == null;
@@ -5320,9 +5350,8 @@ extension type const TypeDefinitionResult._(Object? value) {
   factory TypeDefinitionResult.definition(Definition value) =>
       TypeDefinitionResult._(value.toJson());
 
-  const factory TypeDefinitionResult.definitionLinkList(
-    List<DefinitionLink> value,
-  ) = TypeDefinitionResult._;
+  factory TypeDefinitionResult.definitionLinkList(List<DefinitionLink> value) =>
+      TypeDefinitionResult._([for (final e in value) e.toJson()]);
 
   factory TypeDefinitionResult.nullValue() =>
       const TypeDefinitionResult._(null);
@@ -5334,15 +5363,45 @@ extension type const TypeDefinitionResult._(Object? value) {
       value is Map<String, dynamic> &&
           (value! as Map<String, dynamic>).containsKey('uri') &&
           (value! as Map<String, dynamic>).containsKey('range') ||
-      value is List;
+      value is List &&
+          ((value! as List).isEmpty ||
+              (value! as List).first is Location ||
+              (value! as List).first is Map<String, dynamic> &&
+                  ((value! as List).first! as Map<String, dynamic>).containsKey(
+                    'uri',
+                  ) &&
+                  ((value! as List).first! as Map<String, dynamic>).containsKey(
+                    'range',
+                  ));
 
   Definition? get asDefinition =>
       isDefinition ? Definition.fromJson(value!) : null;
 
-  bool get isDefinitionLinkList => value is List;
+  bool get isDefinitionLinkList =>
+      value is List &&
+      ((value! as List).isEmpty ||
+          (value! as List).first is LocationLink ||
+          (value! as List).first is Map<String, dynamic> &&
+              ((value! as List).first! as Map<String, dynamic>).containsKey(
+                'targetUri',
+              ) &&
+              ((value! as List).first! as Map<String, dynamic>).containsKey(
+                'targetRange',
+              ) &&
+              ((value! as List).first! as Map<String, dynamic>).containsKey(
+                'targetSelectionRange',
+              ));
 
-  List<DefinitionLink>? get asDefinitionLinkList => isDefinitionLinkList
-      ? (value! as List).cast<DefinitionLink>().toList()
+  List<DefinitionLink>? get asDefinitionLinkList =>
+      value! is List<DefinitionLink>
+      ? value! as List<DefinitionLink>
+      : isDefinitionLinkList
+      ? [
+          for (final e in (value!) as List)
+            e is LocationLink
+                ? e
+                : LocationLink.fromJson(e as Map<String, dynamic>),
+        ]
       : null;
 
   bool get isNull => value == null;
@@ -5395,9 +5454,8 @@ extension type const DeclarationResult._(Object? value) {
   factory DeclarationResult.declaration(Declaration value) =>
       DeclarationResult._(value.toJson());
 
-  const factory DeclarationResult.declarationLinkList(
-    List<DeclarationLink> value,
-  ) = DeclarationResult._;
+  factory DeclarationResult.declarationLinkList(List<DeclarationLink> value) =>
+      DeclarationResult._([for (final e in value) e.toJson()]);
 
   factory DeclarationResult.nullValue() => const DeclarationResult._(null);
 
@@ -5408,15 +5466,45 @@ extension type const DeclarationResult._(Object? value) {
       value is Map<String, dynamic> &&
           (value! as Map<String, dynamic>).containsKey('uri') &&
           (value! as Map<String, dynamic>).containsKey('range') ||
-      value is List;
+      value is List &&
+          ((value! as List).isEmpty ||
+              (value! as List).first is Location ||
+              (value! as List).first is Map<String, dynamic> &&
+                  ((value! as List).first! as Map<String, dynamic>).containsKey(
+                    'uri',
+                  ) &&
+                  ((value! as List).first! as Map<String, dynamic>).containsKey(
+                    'range',
+                  ));
 
   Declaration? get asDeclaration =>
       isDeclaration ? Declaration.fromJson(value!) : null;
 
-  bool get isDeclarationLinkList => value is List;
+  bool get isDeclarationLinkList =>
+      value is List &&
+      ((value! as List).isEmpty ||
+          (value! as List).first is LocationLink ||
+          (value! as List).first is Map<String, dynamic> &&
+              ((value! as List).first! as Map<String, dynamic>).containsKey(
+                'targetUri',
+              ) &&
+              ((value! as List).first! as Map<String, dynamic>).containsKey(
+                'targetRange',
+              ) &&
+              ((value! as List).first! as Map<String, dynamic>).containsKey(
+                'targetSelectionRange',
+              ));
 
-  List<DeclarationLink>? get asDeclarationLinkList => isDeclarationLinkList
-      ? (value! as List).cast<DeclarationLink>().toList()
+  List<DeclarationLink>? get asDeclarationLinkList =>
+      value! is List<DeclarationLink>
+      ? value! as List<DeclarationLink>
+      : isDeclarationLinkList
+      ? [
+          for (final e in (value!) as List)
+            e is LocationLink
+                ? e
+                : LocationLink.fromJson(e as Map<String, dynamic>),
+        ]
       : null;
 
   bool get isNull => value == null;
@@ -5727,9 +5815,8 @@ extension type const DefinitionResult._(Object? value) {
   factory DefinitionResult.definition(Definition value) =>
       DefinitionResult._(value.toJson());
 
-  const factory DefinitionResult.definitionLinkList(
-    List<DefinitionLink> value,
-  ) = DefinitionResult._;
+  factory DefinitionResult.definitionLinkList(List<DefinitionLink> value) =>
+      DefinitionResult._([for (final e in value) e.toJson()]);
 
   factory DefinitionResult.nullValue() => const DefinitionResult._(null);
 
@@ -5740,15 +5827,45 @@ extension type const DefinitionResult._(Object? value) {
       value is Map<String, dynamic> &&
           (value! as Map<String, dynamic>).containsKey('uri') &&
           (value! as Map<String, dynamic>).containsKey('range') ||
-      value is List;
+      value is List &&
+          ((value! as List).isEmpty ||
+              (value! as List).first is Location ||
+              (value! as List).first is Map<String, dynamic> &&
+                  ((value! as List).first! as Map<String, dynamic>).containsKey(
+                    'uri',
+                  ) &&
+                  ((value! as List).first! as Map<String, dynamic>).containsKey(
+                    'range',
+                  ));
 
   Definition? get asDefinition =>
       isDefinition ? Definition.fromJson(value!) : null;
 
-  bool get isDefinitionLinkList => value is List;
+  bool get isDefinitionLinkList =>
+      value is List &&
+      ((value! as List).isEmpty ||
+          (value! as List).first is LocationLink ||
+          (value! as List).first is Map<String, dynamic> &&
+              ((value! as List).first! as Map<String, dynamic>).containsKey(
+                'targetUri',
+              ) &&
+              ((value! as List).first! as Map<String, dynamic>).containsKey(
+                'targetRange',
+              ) &&
+              ((value! as List).first! as Map<String, dynamic>).containsKey(
+                'targetSelectionRange',
+              ));
 
-  List<DefinitionLink>? get asDefinitionLinkList => isDefinitionLinkList
-      ? (value! as List).cast<DefinitionLink>().toList()
+  List<DefinitionLink>? get asDefinitionLinkList =>
+      value! is List<DefinitionLink>
+      ? value! as List<DefinitionLink>
+      : isDefinitionLinkList
+      ? [
+          for (final e in (value!) as List)
+            e is LocationLink
+                ? e
+                : LocationLink.fromJson(e as Map<String, dynamic>),
+        ]
       : null;
 
   bool get isNull => value == null;
@@ -5812,18 +5929,19 @@ extension type const DocumentSymbolResult._(Object? value) {
   Object? toJson() => value;
 
   bool get isSymbolInformationList =>
-      value is List && (value! as List).isEmpty ||
-      (value! as List).first is SymbolInformation ||
-      (value! as List).first is Map<String, dynamic> &&
-          ((value! as List).first! as Map<String, dynamic>).containsKey(
-            'name',
-          ) &&
-          ((value! as List).first! as Map<String, dynamic>).containsKey(
-            'kind',
-          ) &&
-          ((value! as List).first! as Map<String, dynamic>).containsKey(
-            'location',
-          );
+      value is List &&
+      ((value! as List).isEmpty ||
+          (value! as List).first is SymbolInformation ||
+          (value! as List).first is Map<String, dynamic> &&
+              ((value! as List).first! as Map<String, dynamic>).containsKey(
+                'name',
+              ) &&
+              ((value! as List).first! as Map<String, dynamic>).containsKey(
+                'kind',
+              ) &&
+              ((value! as List).first! as Map<String, dynamic>).containsKey(
+                'location',
+              ));
 
   List<SymbolInformation>? get asSymbolInformationList =>
       value! is List<SymbolInformation>
@@ -5838,21 +5956,22 @@ extension type const DocumentSymbolResult._(Object? value) {
       : null;
 
   bool get isDocumentSymbolList =>
-      value is List && (value! as List).isEmpty ||
-      (value! as List).first is DocumentSymbol ||
-      (value! as List).first is Map<String, dynamic> &&
-          ((value! as List).first! as Map<String, dynamic>).containsKey(
-            'name',
-          ) &&
-          ((value! as List).first! as Map<String, dynamic>).containsKey(
-            'kind',
-          ) &&
-          ((value! as List).first! as Map<String, dynamic>).containsKey(
-            'range',
-          ) &&
-          ((value! as List).first! as Map<String, dynamic>).containsKey(
-            'selectionRange',
-          );
+      value is List &&
+      ((value! as List).isEmpty ||
+          (value! as List).first is DocumentSymbol ||
+          (value! as List).first is Map<String, dynamic> &&
+              ((value! as List).first! as Map<String, dynamic>).containsKey(
+                'name',
+              ) &&
+              ((value! as List).first! as Map<String, dynamic>).containsKey(
+                'kind',
+              ) &&
+              ((value! as List).first! as Map<String, dynamic>).containsKey(
+                'range',
+              ) &&
+              ((value! as List).first! as Map<String, dynamic>).containsKey(
+                'selectionRange',
+              ));
 
   List<DocumentSymbol>? get asDocumentSymbolList =>
       value! is List<DocumentSymbol>
@@ -5927,7 +6046,7 @@ extension type const CodeActionResultItem._(Object value) {
   bool get isCommand =>
       value is Command ||
       value is Map<String, dynamic> &&
-          (value as Map<String, dynamic>).containsKey('command');
+          (value as Map<String, dynamic>)['command'] is String;
 
   Command? get asCommand => value is Command
       ? value as Command
@@ -5939,7 +6058,7 @@ extension type const CodeActionResultItem._(Object value) {
       value is CodeAction ||
       value is Map<String, dynamic> &&
           (value as Map<String, dynamic>).containsKey('title') &&
-          !(value as Map<String, dynamic>).containsKey('command');
+          (value as Map<String, dynamic>)['command'] is! String;
 
   CodeAction? get asCodeAction => value is CodeAction
       ? value as CodeAction
@@ -5993,18 +6112,34 @@ extension type const SymbolResult._(Object? value) {
   Object? toJson() => value;
 
   bool get isSymbolInformationList =>
-      value is List && (value! as List).isEmpty ||
-      (value! as List).first is SymbolInformation ||
-      (value! as List).first is Map<String, dynamic> &&
-          ((value! as List).first! as Map<String, dynamic>).containsKey(
-            'name',
-          ) &&
-          ((value! as List).first! as Map<String, dynamic>).containsKey(
-            'kind',
-          ) &&
-          ((value! as List).first! as Map<String, dynamic>).containsKey(
-            'location',
-          );
+      value is List &&
+      ((value! as List).isEmpty ||
+          (value! as List).first is SymbolInformation ||
+          (value! as List).first is Map<String, dynamic> &&
+              ((value! as List).first! as Map<String, dynamic>).containsKey(
+                'name',
+              ) &&
+              ((value! as List).first! as Map<String, dynamic>).containsKey(
+                'kind',
+              ) &&
+              ((value! as List).first! as Map<String, dynamic>).containsKey(
+                'location',
+              ) &&
+              (((value! as List).first! as Map<String, dynamic>)['location']
+                      is Location ||
+                  (((value! as List).first! as Map<String, dynamic>)['location']
+                          is Map<String, dynamic> &&
+                      (((value! as List).first!
+                                  as Map<String, dynamic>)['location']
+                              as Map<String, dynamic>)
+                          .containsKey('uri') &&
+                      (((value! as List).first!
+                                  as Map<String, dynamic>)['location']
+                              as Map<String, dynamic>)
+                          .containsKey('range'))) &&
+              !((value! as List).first! as Map<String, dynamic>).containsKey(
+                'data',
+              ));
 
   List<SymbolInformation>? get asSymbolInformationList =>
       value! is List<SymbolInformation>
@@ -6019,18 +6154,22 @@ extension type const SymbolResult._(Object? value) {
       : null;
 
   bool get isWorkspaceSymbolList =>
-      value is List && (value! as List).isEmpty ||
-      (value! as List).first is WorkspaceSymbol ||
-      (value! as List).first is Map<String, dynamic> &&
-          ((value! as List).first! as Map<String, dynamic>).containsKey(
-            'name',
-          ) &&
-          ((value! as List).first! as Map<String, dynamic>).containsKey(
-            'kind',
-          ) &&
-          ((value! as List).first! as Map<String, dynamic>).containsKey(
-            'location',
-          );
+      value is List &&
+      ((value! as List).isEmpty ||
+          (value! as List).first is WorkspaceSymbol ||
+          (value! as List).first is Map<String, dynamic> &&
+              ((value! as List).first! as Map<String, dynamic>).containsKey(
+                'name',
+              ) &&
+              ((value! as List).first! as Map<String, dynamic>).containsKey(
+                'kind',
+              ) &&
+              ((value! as List).first! as Map<String, dynamic>).containsKey(
+                'location',
+              ) &&
+              !((value! as List).first! as Map<String, dynamic>).containsKey(
+                'deprecated',
+              ));
 
   List<WorkspaceSymbol>? get asWorkspaceSymbolList =>
       value! is List<WorkspaceSymbol>

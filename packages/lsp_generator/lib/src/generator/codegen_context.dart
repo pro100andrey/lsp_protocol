@@ -187,7 +187,7 @@ final class CodegenContext {
       return null;
     }
 
-    final propMaps = unique.map(_variantPropertiesMap).toList(growable: false);
+    final propMaps = unique.map(variantPropertiesMap).toList(growable: false);
     final requiredSets = [
       for (final m in propMaps)
         {
@@ -218,6 +218,7 @@ final class CodegenContext {
               variant: unique[i],
               fieldName: propName,
               literalValue: value,
+              dartIsType: null,
             );
             break;
           }
@@ -249,10 +250,13 @@ final class CodegenContext {
         }
         elseVariant = unique[i];
       } else {
+        final fieldName = uniqueProps.first;
+        final dartIsType = _disjointWireType(i, fieldName, propMaps);
         checks.add((
           variant: unique[i],
-          fieldName: uniqueProps.first,
+          fieldName: fieldName,
           literalValue: null,
+          dartIsType: dartIsType,
         ));
       }
     }
@@ -262,10 +266,76 @@ final class CodegenContext {
         variant: elseVariant,
         fieldName: '',
         literalValue: null,
+        dartIsType: null,
       ));
     }
 
     return checks;
+  }
+
+  /// If [propName] is required on variant [variantIdx] and optional on one or
+  /// more other variants with strictly disjoint wire JSON runtime types (e.g.
+  /// `Command.command` is `String` vs `CodeAction.command` is a `Map`),
+  /// returns the Dart runtime type check string for [variantIdx].
+  String? _disjointWireType(
+    int variantIdx,
+    String propName,
+    List<Map<String, ResolvedProperty>> propMaps,
+  ) {
+    final myProp = propMaps[variantIdx][propName];
+    if (myProp == null) {
+      return null;
+    }
+    final myWireType = _wireRuntimeType(myProp.type);
+    if (myWireType == null) {
+      return null;
+    }
+
+    var hasOverlap = false;
+    for (var j = 0; j < propMaps.length; j++) {
+      if (j == variantIdx) {
+        continue;
+      }
+      final otherProp = propMaps[j][propName];
+      if (otherProp == null) {
+        continue;
+      }
+      hasOverlap = true;
+      final otherWireType = _wireRuntimeType(otherProp.type);
+      if (otherWireType == null || otherWireType == myWireType) {
+        return null;
+      }
+    }
+    return hasOverlap ? myWireType : null;
+  }
+
+  String? _wireRuntimeType(ResolvedType type) =>
+      switch (unwrapNonUnionAlias(type.nonNull)) {
+        DartCoreType(
+          dartName: final d && ('String' || 'int' || 'bool' || 'double'),
+        ) =>
+          d,
+        EnumType(:final ref) => ref.valueType,
+        ClassType() || InlineRecord() || MapType() => 'Map<String, dynamic>',
+        ListType() || TupleType() => 'List',
+        _ => null,
+      };
+
+  /// Unwraps non-union, non-enum [AliasType] chains (e.g. `DefinitionLink` →
+  /// `LocationLink`, `DocumentUri` → `String`) with cycle protection.
+  ResolvedType unwrapNonUnionAlias(ResolvedType type) {
+    var cur = type;
+    final seen = <String>{};
+    while (cur is AliasType) {
+      final name = cur.ref.name;
+      if (sealedUnionNames.contains(name) ||
+          enumMap.containsKey(name) ||
+          !seen.add(name)) {
+        break;
+      }
+      cur = aliasMap[name]?.type ?? cur.ref.type;
+    }
+    return cur;
   }
 
   bool _isLiteralUniqueToVariant(
@@ -293,7 +363,7 @@ final class CodegenContext {
     return true;
   }
 
-  Map<String, ResolvedProperty> _variantPropertiesMap(ResolvedType variant) =>
+  Map<String, ResolvedProperty> variantPropertiesMap(ResolvedType variant) =>
       switch (variant) {
         ClassType(:final ref) => {
           for (final p in allProperties(ref)) p.name: p,
@@ -317,6 +387,7 @@ typedef CodegenUnionCheck = ({
   ResolvedType variant,
   String fieldName,
   String? literalValue,
+  String? dartIsType,
 });
 
 /// Recursively lifts every anonymous inline [UnionType] across aliases,

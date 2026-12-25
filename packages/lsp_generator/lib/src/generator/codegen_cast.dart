@@ -103,6 +103,17 @@ extension ResolvedTypeCodegenX on ResolvedType {
         literalNull,
       );
     }
+    final target = ctx.unwrapNonUnionAlias(AliasType(ref: ref));
+    if (target case ClassType(ref: final classRef)) {
+      return _castUnion(
+        val,
+        aliasRef,
+        () => refer(classRef.name).newInstanceNamed('fromJson', [
+          val.bareAsA(jsonMapRef),
+        ]),
+        capSuffix,
+      );
+    }
     return _castSimple(val, capSuffix, aliasRef);
   }
 
@@ -118,12 +129,13 @@ extension ResolvedTypeCodegenX on ResolvedType {
     CodegenContext ctx,
   ) {
     final elActual = element.nonNull;
+    final unwrappedEl = ctx.unwrapNonUnionAlias(elActual);
     final elName = dartTypeName(element);
 
-    return switch (elActual) {
-      ClassType(:final ref) => _castListBlock(
+    return switch (unwrappedEl) {
+      ClassType() => _castListBlock(
         val,
-        refer(ref.name),
+        refer(elName),
         (e) => _decodeNestedValue(element, e, ctx),
         capSuffix,
         isErasedElement: false,
@@ -143,9 +155,9 @@ extension ResolvedTypeCodegenX on ResolvedType {
         capSuffix,
         isErasedElement: true,
       ),
-      EnumType(:final ref) => _castListBlock(
+      EnumType() => _castListBlock(
         val,
-        refer(ref.name),
+        refer(elName),
         (e) => _decodeNestedValue(element, e, ctx),
         capSuffix,
         isErasedElement: false,
@@ -272,6 +284,13 @@ extension ResolvedTypeCodegenX on ResolvedType {
       AliasType(:final ref)
           when ctx.enumMap[ref.name]?.supportsCustomValues ?? false =>
         wrapNullable(refer(ref.name).newInstanceNamed('fromJson', [expr])),
+      AliasType(:final ref) => _decodeNestedValue(
+        ctx.aliasMap[ref.name]?.type ?? ref.type,
+        expr,
+        ctx,
+        optional: isNullable,
+        depth: depth,
+      ),
       ListType(:final element) => wrapNullable(
         _listMapExpr(
           expr,

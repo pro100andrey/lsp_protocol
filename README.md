@@ -23,6 +23,13 @@ To download the latest `metaModel.json` and generate the Dart classes into the `
 dart run packages/lsp_generator/bin/lsp_generator.dart generate
 ```
 
+To regenerate offline from the cached `metaModel.json` (or a custom file):
+
+```bash
+dart run packages/lsp_generator/bin/lsp_generator.dart generate --offline
+dart run packages/lsp_generator/bin/lsp_generator.dart generate --input path/to/metaModel.json
+```
+
 This command will:
 
 1. Download the latest LSP `metaModel.json` (currently 3.17).
