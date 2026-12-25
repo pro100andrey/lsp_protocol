@@ -174,7 +174,7 @@ void main() {
           const DidOpenTextDocumentParams(
             textDocument: TextDocumentItem(
               uri: 'file:///a.dart',
-              languageId: 'dart',
+              languageId: LanguageKind.dart,
               version: 1,
               text: '',
             ),
@@ -526,25 +526,37 @@ void main() {
     test(
       'TextDocumentFilter and NotebookDocumentFilter preserve all 3 branches',
       () {
-        final byLang = TextDocumentFilter.language(language: 'dart');
-        final byScheme = TextDocumentFilter.scheme(scheme: 'file');
-        final byPattern = TextDocumentFilter.pattern(pattern: '**/*.dart');
+        final byLang = TextDocumentFilter.language(
+          const TextDocumentFilterLanguage(language: 'dart'),
+        );
+        final byScheme = TextDocumentFilter.scheme(
+          const TextDocumentFilterScheme(scheme: 'file'),
+        );
+        final byPattern = TextDocumentFilter.pattern(
+          const TextDocumentFilterPattern(
+            pattern: GlobPattern.pattern('**/*.dart'),
+          ),
+        );
 
         expect(byLang.asLanguage?.language, 'dart');
         expect(byScheme.asScheme?.scheme, 'file');
-        expect(byPattern.asPattern?.pattern, '**/*.dart');
+        expect(byPattern.asPattern?.pattern.asPattern, '**/*.dart');
 
         final nbByType = NotebookDocumentFilter.notebookType(
-          notebookType: 'jupyter',
+          const NotebookDocumentFilterNotebookType(notebookType: 'jupyter'),
         );
-        final nbByScheme = NotebookDocumentFilter.scheme(scheme: 'file');
+        final nbByScheme = NotebookDocumentFilter.scheme(
+          const NotebookDocumentFilterScheme(scheme: 'file'),
+        );
         final nbByPattern = NotebookDocumentFilter.pattern(
-          pattern: '**/*.ipynb',
+          const NotebookDocumentFilterPattern(
+            pattern: GlobPattern.pattern('**/*.ipynb'),
+          ),
         );
 
         expect(nbByType.asNotebookType?.notebookType, 'jupyter');
         expect(nbByScheme.asScheme?.scheme, 'file');
-        expect(nbByPattern.asPattern?.pattern, '**/*.ipynb');
+        expect(nbByPattern.asPattern?.pattern.asPattern, '**/*.ipynb');
       },
     );
   });
@@ -595,24 +607,24 @@ void main() {
       final list = CompletionList(
         isIncomplete: false,
         items: const [],
-        itemDefaults: (
-          commitCharacters: null,
-          editRange: .insertReplace(insert: range, replace: range),
-          insertTextFormat: null,
-          insertTextMode: null,
-          data: null,
+        itemDefaults: CompletionItemDefaults(
+          editRange: .editRangeWithInsertReplace(
+            const EditRangeWithInsertReplace(insert: range, replace: range),
+          ),
         ),
       );
       final listBack = CompletionList.fromJson(list.toJson());
       expect(
-        listBack.itemDefaults?.editRange?.asInsertReplace?.insert,
+        listBack.itemDefaults?.editRange?.asEditRangeWithInsertReplace?.insert,
         range,
       );
 
       final semCaps = SemanticTokensClientCapabilities(
-        requests: (
+        requests: ClientSemanticTokensRequestOptions(
           range: const .bool(true),
-          full: .delta(delta: true),
+          full: .clientSemanticTokensRequestFullDelta(
+            const ClientSemanticTokensRequestFullDelta(delta: true),
+          ),
         ),
         tokenTypes: const ['keyword'],
         tokenModifiers: const [],
@@ -622,20 +634,29 @@ void main() {
         semCaps.toJson(),
       );
       expect(semCapsBack.requests.range?.asBool, isTrue);
-      expect(semCapsBack.requests.full?.asDelta?.delta, isTrue);
+      expect(
+        semCapsBack
+            .requests
+            .full
+            ?.asClientSemanticTokensRequestFullDelta
+            ?.delta,
+        isTrue,
+      );
 
       final nbChange = NotebookDocumentChangeEvent(
-        cells: (
-          structure: null,
-          data: null,
+        cells: NotebookDocumentCellChanges(
           textContent: [
-            (
+            NotebookDocumentCellContentChanges(
               document: const VersionedTextDocumentIdentifier(
                 uri: 'file:///cell.py',
                 version: 1,
               ),
               changes: [
-                .text(text: 'print(1)'),
+                .textDocumentContentChangeWholeDocument(
+                  const TextDocumentContentChangeWholeDocument(
+                    text: 'print(1)',
+                  ),
+                ),
               ],
             ),
           ],
@@ -649,16 +670,32 @@ void main() {
         'file:///cell.py',
       );
 
-      final selector = NotebookDocumentSyncOptionsNotebookSelectorItem.notebook(
-        notebook: const .string('jupyter'),
-        cells: const [(language: 'python')],
+      const nbFilter = NotebookDocumentFilterWithNotebook(
+        notebook: .string('jupyter'),
+        cells: [NotebookCellLanguage(language: 'python')],
       );
+      final selector =
+          // Generated union type + factory identifier exceeds 80 columns.
+          // ignore: lines_longer_than_80_chars
+          NotebookDocumentSyncOptionsNotebookSelectorItem.notebookDocumentFilterWithNotebook(
+            nbFilter,
+          );
       final selectorBack =
           NotebookDocumentSyncOptionsNotebookSelectorItem.fromJson(
             selector.toJson(),
           );
-      expect(selectorBack.asNotebook?.notebook.asString, 'jupyter');
-      expect(selectorBack.asNotebook?.cells?.single.language, 'python');
+      expect(
+        selectorBack.asNotebookDocumentFilterWithNotebook?.notebook.asString,
+        'jupyter',
+      );
+      expect(
+        selectorBack
+            .asNotebookDocumentFilterWithNotebook
+            ?.cells
+            ?.single
+            .language,
+        'python',
+      );
     });
 
     test('synchronous FutureOr handlers work with middleware', () async {
@@ -694,7 +731,7 @@ void main() {
         const DidOpenTextDocumentParams(
           textDocument: TextDocumentItem(
             uri: 'file:///sync.dart',
-            languageId: 'dart',
+            languageId: LanguageKind.dart,
             version: 1,
             text: '',
           ),
@@ -1209,7 +1246,9 @@ void main() {
         final ws = WorkspaceSymbol(
           name: 'MyClass',
           kind: SymbolKind.class$,
-          location: .uri(uri: 'file:///a.dart'),
+          location: WorkspaceSymbolLocation.locationUriOnly(
+            const LocationUriOnly(uri: 'file:///a.dart'),
+          ),
         );
         final decoded = SymbolResult.fromJson([ws.toJson()]);
         expect(decoded.isSymbolInformationList, isFalse);
@@ -1218,7 +1257,7 @@ void main() {
           decoded.when(
             symbolInformationList: (_) => 'symInfo',
             workspaceSymbolList: (items) =>
-                'ws:${items.single.location.asUri?.uri}',
+                'ws:${items.single.location.asLocationUriOnly?.uri}',
             nullValue: () => 'null',
           ),
           'ws:file:///a.dart',

@@ -463,8 +463,7 @@ extension ResolvedTypeCheckX on ResolvedType {
     Reference typeRef,
     UnionType? parentUnion,
   ) {
-    final hasNull =
-        parentUnion != null && CodegenContext.unionHasNull(parentUnion);
+    final hasNull = parentUnion?.containsNull ?? false;
     final isValueRef = val is Reference && val.symbol == 'value';
 
     if (isValueRef && !hasNull) {

@@ -69,12 +69,24 @@ final class LspClient extends LspEndpoint {
 
   /// Starts the client, performs the `initialize` handshake, and waits for the
   /// server to be ready.
+  ///
+  /// This is the recommended way to start an LSP client as it handles the
+  /// mandatory protocol sequence automatically. It begins listening internally,
+  /// so do **not** also call [listen] — the two are mutually exclusive entry
+  /// points (calling either after the client is already listening throws a
+  /// [StateError]). Use the lower-level [listen] only when you intend to drive
+  /// the `initialize`/`initialized` handshake yourself.
+  ///
+  /// [clientInfo] identifies this client to the server (e.g.
+  /// `ClientInfo(name: 'my-editor', version: '1.0.0')`). [processId] is the
+  /// parent process ID reported to the server; it defaults to the current
+  /// process [pid].
   Future<InitializeResult> start({
     required ClientCapabilities capabilities,
     String? rootUri,
     List<WorkspaceFolder>? workspaceFolders,
     Object? initializationOptions,
-    ({String name, String? version})? clientInfo,
+    ClientInfo? clientInfo,
     int? processId,
   }) async {
     if (_isListening) {

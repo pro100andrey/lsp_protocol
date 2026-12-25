@@ -6,13 +6,16 @@ import '../common/cli_exception.dart';
 import '../models/protocol.dart';
 import 'http_fetcher.dart';
 
+/// The LSP specification version this generator targets.
+const lspVersion = '3.18';
+
 /// Downloads the LSP meta-model from Microsoft's official repository,
 /// saves the raw JSON to `[outputDir]/metaModel.json`, and parses it into a
 /// [MetaProtocol].
 Future<MetaProtocol> fetchLSPModel(
   String outputDir,
   Logger logger, [
-  String version = '3.17',
+  String version = lspVersion,
 ]) async {
   final body = await downloadAndSave(
     url:

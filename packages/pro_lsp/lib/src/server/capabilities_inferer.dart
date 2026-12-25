@@ -1,6 +1,7 @@
 import '../generated/models/enumerations.dart';
 import '../generated/models/methods.dart';
 import '../generated/models/structures.dart';
+import '../generated/models/unions.dart';
 import 'lsp_server.dart';
 
 /// Pure utility class to infer [ServerCapabilities] from a set of registered
@@ -24,6 +25,7 @@ final class CapabilitiesInferer {
     List<CodeActionKind>? codeActionKinds = const [],
     List<String>? executeCommands,
     DocumentOnTypeFormattingOptions? onTypeFormattingOptions,
+    WorkspaceOptionsTextDocumentContent? textDocumentContentOptions,
     String fileOperationGlob = '**/*',
   }) {
     final methods = registeredMethods is Set<LSPMethod>
@@ -179,7 +181,7 @@ final class CapabilitiesInferer {
             )
           : null,
       workspace: hasWorkspaceMethods
-          ? (
+          ? WorkspaceOptions(
               workspaceFolders: const .new(supported: true),
               fileOperations: hasFileOps
                   ? .new(
@@ -202,6 +204,9 @@ final class CapabilitiesInferer {
                           ? _fileOpRegistration(fileOperationGlob)
                           : null,
                     )
+                  : null,
+              textDocumentContent: allow(.textDocumentContent)
+                  ? textDocumentContentOptions
                   : null,
             )
           : null,
@@ -231,6 +236,7 @@ extension LspServerCapabilities on LspServer {
     List<CodeActionKind>? codeActionKinds = const [],
     List<String>? executeCommands,
     DocumentOnTypeFormattingOptions? onTypeFormattingOptions,
+    WorkspaceOptionsTextDocumentContent? textDocumentContentOptions,
     String fileOperationGlob = '**/*',
   }) => const CapabilitiesInferer().infer(
     connection.registeredMethods,
@@ -243,6 +249,7 @@ extension LspServerCapabilities on LspServer {
     codeActionKinds: codeActionKinds,
     executeCommands: executeCommands,
     onTypeFormattingOptions: onTypeFormattingOptions,
+    textDocumentContentOptions: textDocumentContentOptions,
     fileOperationGlob: fileOperationGlob,
   );
 }

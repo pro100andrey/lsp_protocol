@@ -67,7 +67,7 @@ final class TextDocumentManager extends LspFeature {
           final item = params.textDocument;
           final doc = LspDocument(
             uri: item.uri,
-            languageId: item.languageId,
+            languageId: item.languageId.value,
             version: item.version,
             text: item.text,
           );
@@ -90,11 +90,11 @@ final class TextDocumentManager extends LspFeature {
 
             for (final change in changes) {
               change.when(
-                text: (fullText) {
+                textDocumentContentChangeWholeDocument: (fullText) {
                   text = fullText.text;
                   currentLineStarts = null;
                 },
-                rangeRangeLengthText: (rangeChange) {
+                textDocumentContentChangePartial: (rangeChange) {
                   final starts = currentLineStarts ??= _computeLineStarts(text);
                   final startOffset = _positionToOffset(
                     text,

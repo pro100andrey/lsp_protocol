@@ -1,8 +1,7 @@
-import 'package:lsp_generator/src/generator/client_api_generator.dart';
+import 'package:lsp_generator/src/generator/api_generator.dart';
 import 'package:lsp_generator/src/generator/generator_helpers.dart';
 import 'package:lsp_generator/src/generator/model_generator.dart';
 import 'package:lsp_generator/src/generator/resolver.dart';
-import 'package:lsp_generator/src/generator/server_api_generator.dart';
 import 'package:lsp_generator/src/models/protocol.dart';
 import 'package:lsp_generator/src/models/resolved_type.dart';
 import 'package:test/test.dart';
@@ -246,10 +245,10 @@ void main() {
           final unionsSrc = formatLibrary(mg.buildUnions());
           final methodsSrc = formatLibrary(mg.buildNotificationMethods());
           final serverSrc = formatLibrary(
-            ServerApiGenerator(resolved).buildServerApi(),
+            ApiGenerator(resolved, SideConfig.server).buildApi(),
           );
           final clientSrc = formatLibrary(
-            ClientApiGenerator(resolved).buildClientApi(),
+            ApiGenerator(resolved, SideConfig.client).buildApi(),
           );
 
           expect(

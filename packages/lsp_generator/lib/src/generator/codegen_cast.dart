@@ -140,7 +140,9 @@ extension ResolvedTypeCodegenX on ResolvedType {
         capSuffix,
         isErasedElement: false,
       ),
-      AliasType(:final ref) when ctx.sealedUnionNames.contains(ref.name) =>
+      AliasType(:final ref)
+          when ctx.sealedUnionNames.contains(ref.name) ||
+              ctx.scalarUnionNames.contains(ref.name) =>
         _castListBlock(
           val,
           refer(ref.name),

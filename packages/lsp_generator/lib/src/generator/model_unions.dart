@@ -10,8 +10,9 @@ extension ModelGeneratorUnions on ModelGenerator {
     String? deprecated,
     List<String> docs = const [],
   }) => ExtensionType((b) {
-    final hasNull = CodegenContext.unionHasNull(ut);
-    final representationType = hasNull ? refer('Object?') : refer('Object');
+    final representationType = ut.containsNull
+        ? refer('Object?')
+        : refer('Object');
     final variants = _resolveVariants(ut, name);
 
     _addExtensionTypeStructure(b, name, representationType, deprecated);

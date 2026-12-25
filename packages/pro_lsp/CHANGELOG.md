@@ -4,6 +4,41 @@
 
 ### Breaking changes
 
+* **Upgraded the generated bindings to LSP 3.18.** Models are now generated from
+  the LSP 3.18 meta-model:
+  * **New requests** — dynamic text document content
+    (`workspace/textDocumentContent` and `workspace/textDocumentContent/refresh`).
+  * **New enumerations** — `LanguageKind`, `TraceValue`, `CodeActionTag`,
+    `ApplyKind`.
+  * **New structures** — `SnippetTextEdit`, `WorkspaceEditMetadata`,
+    `CodeActionKindDocumentation`, `CompletionItemApplyKinds`, the
+    `TextDocumentContent*` family, structured `TextDocumentFilter*` /
+    `NotebookDocumentFilter*` (relative-pattern support), `WorkspaceOptions`,
+    and named `ClientInfo` / `ServerInfo` capability options promoted from
+    inline records.
+  * **New properties** — `Command.tooltip`, `CompletionList.applyKind`,
+    `CodeAction.tags`, `CodeLensClientCapabilities.resolveSupport`,
+    `WorkspaceEditClientCapabilities.{metadataSupport,snippetEditSupport}`,
+    `ApplyWorkspaceEditParams.metadata`,
+    `DiagnosticClientCapabilities.markupMessageSupport`,
+    `WorkspaceOptions.textDocumentContent`, and more.
+  * **API shape changes:**
+    * `InitializeResult.serverInfo` / `InitializeParams.clientInfo` (and
+      `LspClient.start(clientInfo:)`) now take `ServerInfo` / `ClientInfo`
+      instead of anonymous records.
+    * `TextDocumentItem.languageId` is now `LanguageKind` instead of `String`.
+    * `Diagnostic.message` is now the `DiagnosticMessage` union (string or
+      markup).
+    * `SignatureHelp.activeParameter` / `SignatureInformation.activeParameter`
+      are now nullable.
+    * Union accessors renamed where underlying members became named structures
+      (e.g. `TextDocumentContentChangeEvent` and `WorkspaceSymbolLocation`).
+* **Unified the middleware and handler request context.** `LspMiddleware` now
+  receives the same `LspRequest` that handlers do, gaining `resolve<T>()` /
+  `tryResolve<T>()`, `cancellationToken`, `connection`, and `isNotification`.
+  The separate `LspIncomingRequest` class is removed and `requestId` is renamed
+  to `id`. Params can be rewritten by mutating `request.params` before `next()`;
+  the request is sealed read-only once the handler runs.
 * Removed the `package:json_rpc_2` dependency in favor of an internal,
   dependency-free JSON-RPC 2.0 peer (`JsonRpcPeer`).
 * Normalized acronym casing per Effective Dart in generated identifiers:
@@ -52,13 +87,11 @@
   `ServerCapabilities` from registered handlers — including all six `*/resolve`
   providers, `prepareRename`, `workspaceDiagnostics`, all six
   `workspace.fileOperations` entries, `willSave` / `willSaveWaitUntil` /
-  `didSave`, `executeCommand`, and `onTypeFormatting`.
+  `didSave`, `executeCommand`, `onTypeFormatting`, and `textDocumentContent`.
 * Added `CustomLspMethod` / `LSPMethod.custom(...)` and direct custom-method
   helpers on `LspEndpoint` (`onCustomRequest`, `onCustomNotification`,
   `sendCustomRequest`, `sendCustomNotification`).
-* Moved DI helpers (`register`, `resolve`, `tryResolve`) onto `LspEndpoint` and
-  added `resolve` / `tryResolve` / `context` / `isNotification` on
-  `LspIncomingRequest`.
+* Moved DI helpers (`register`, `resolve`, `tryResolve`) onto `LspEndpoint`.
 * Added `LspErrorCodes.serverCancelled` (`-32802`) and
   `LspErrorCodes.requestFailed` (`-32803`) plus matching `LspException`
   factories.
@@ -68,6 +101,8 @@
   `toMarkdownHover`, `toPlainTextHover`), and typed `WorkDoneProgress` helpers
   (`beginProgress`, `reportProgress`, `endProgress`, `asWorkDoneBegin`,
   `asWorkDoneReport`, `asWorkDoneEnd`).
+* Emitted full `@since` version history from multi-version `sinceTags` (e.g.
+  `ServerInfo`, `ClientInfo`).
 
 ### Fixed & Optimized
 
@@ -100,6 +135,11 @@
   `-32600 Invalid Request`, cleaned up timed-out outgoing requests via
   `abandonRequest`, and reverted client state to `initialized` if `shutdown`
   fails.
+* Generator hygiene: compiled doc-comment regexes once, warned on unknown LSP
+  base types, derived union nullability from a single `containsNull` source of
+  truth on `ResolvedType`, unified client/server API generation via
+  `SideConfig`, and split property flattening and union analysis into
+  `PropertyResolver` and `UnionClassifier`.
 
 ## 0.2.1
 

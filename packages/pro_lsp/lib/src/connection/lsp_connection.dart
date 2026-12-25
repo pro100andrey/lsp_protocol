@@ -46,9 +46,15 @@ typedef LspRequestHandler =
 ///
 /// ## Services
 ///
-/// [LspConnection] provides a simple type-keyed service container via
-/// [register], [resolve], and [tryResolve]. Services are available to all
-/// handlers and middlewares via [LspRequest] / [LspIncomingRequest].
+/// [LspConnection] provides a simple service container via [register],
+/// [resolve], and [tryResolve]. Services are available to all handlers
+/// and middlewares registered on this connection.
+///
+/// ## Middleware
+///
+/// Middlewares added via [addMiddleware] wrap all request and notification
+/// handlers. They are composed via [composeMiddlewares] and receive the same
+/// [LspRequest] context as handlers.
 ///
 /// ## Multicast Notifications
 ///
@@ -171,7 +177,7 @@ final class LspConnection {
   // Middleware & Error Handling
 
   final List<LspMiddleware> _middlewares = [];
-  Future<Object?> Function(LspIncomingRequest request, LspNext target)?
+  Future<Object?> Function(LspRequest request, LspNext target)?
   _compiledMiddlewares;
 
   /// Gets an unmodifiable list of registered middlewares.
@@ -188,7 +194,7 @@ final class LspConnection {
       _compiledMiddlewares = null;
       return;
     }
-    Future<Object?> chain(LspIncomingRequest request, LspNext target) =>
+    Future<Object?> chain(LspRequest request, LspNext target) =>
         target(request);
     var current = chain;
     for (var i = _middlewares.length - 1; i >= 0; i--) {
@@ -312,6 +318,7 @@ final class LspConnection {
       cancellationToken: token,
       id: requestId,
       connection: this,
+      params: rawVal,
     );
 
     var transitioned = false;
@@ -334,18 +341,20 @@ final class LspConnection {
         () {
           final runner = _compiledMiddlewares;
           if (runner == null) {
-            return handler(rawVal, context);
+            context.seal();
+            return handler(context.params, context);
           }
 
-          final request = LspIncomingRequest(
-            method: methodStr,
-            params: rawVal,
-            requestId: requestId,
-            context: context,
-          );
+          // Middleware and the handler share one request context: whatever
+          // flows through `next` is exactly what the handler receives. The
+          // request is sealed at handler entry so params can only be rewritten
+          // during the middleware phase, before `next`.
           return runner(
-            request,
-            (req) => Future<Object?>.sync(() => handler(req.params, context)),
+            context,
+            (req) => Future<Object?>.sync(() {
+              req.seal();
+              return handler(req.params, req);
+            }),
           );
         },
         zoneValues: {#cancellationToken: token},
@@ -391,6 +400,7 @@ final class LspConnection {
       method: methodStr,
       cancellationToken: CancellationToken.noop,
       connection: this,
+      params: rawVal,
     );
 
     try {
@@ -402,15 +412,14 @@ final class LspConnection {
 
       final runner = _compiledMiddlewares;
       if (runner == null) {
-        await _runNotificationHandlers(handlers, rawVal, context);
+        context.seal();
+        await _runNotificationHandlers(handlers, context.params, context);
       } else {
-        final request = LspIncomingRequest(
-          method: methodStr,
-          params: rawVal,
-          context: context,
-        );
-        await runner(request, (req) async {
-          await _runNotificationHandlers(handlers, req.params, context);
+        await runner(context, (req) async {
+          // Multicast handlers share one sealed request; params can't be
+          // rewritten between them.
+          req.seal();
+          await _runNotificationHandlers(handlers, req.params, req);
           return null;
         });
       }

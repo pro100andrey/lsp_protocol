@@ -5,15 +5,23 @@ import '../models/protocol.dart';
 import '../models/resolved_type.dart';
 import 'codegen_type.dart';
 import 'generator_helpers.dart';
+import 'side_config.dart';
 import 'type_ref_helpers.dart';
 
-/// Abstract base for generating LSP API classes (handlers, senders, proxy).
-abstract class ApiGenerator {
-  ApiGenerator(this.resolved) : _ctx = CodegenContext(resolved) {
+export 'side_config.dart' show SideConfig;
+
+/// Generates LSP API classes (handlers, senders, proxy) for one side.
+///
+/// Side-specific details (client/server naming, message directions, etc.) come
+/// from the injected [SideConfig]; this class handles grouping methods by
+/// namespace, resolving types, and producing the AST [Library] via [buildApi].
+final class ApiGenerator {
+  ApiGenerator(this.resolved, this.config) : _ctx = CodegenContext(resolved) {
     requestMethods = {
       for (final e in dartNames(_ctx.state.requests, (r) => r.method).entries)
         e.key.method: e.value,
     };
+
     notificationMethods = {
       for (final e in dartNames(
         _ctx.state.notifications,
@@ -25,27 +33,23 @@ abstract class ApiGenerator {
 
   final ResolveResult resolved;
   final CodegenContext _ctx;
+  final SideConfig config;
 
   late final Map<String, String> requestMethods;
   late final Map<String, String> notificationMethods;
 
-  // Abstract configuration getters
+  // Side-specific values, delegated to [config].
 
-  String get side;
-  String get otherSide;
-  String get proxyName;
-  String get proxyExampleAccess;
-  String get proxyExampleType;
-  String get proxyExampleDocsCall;
-  MessageDirection get handlerDirection;
-  MessageDirection get senderDirection;
-
-  /// Return type for handler registration methods.
-  ///
-  /// Both server and client notification handlers support multicast and return
-  /// an unregister callback (`void Function()`).
+  String get side => config.side;
+  String get otherSide => config.otherSide;
+  String get proxyName => config.proxyName;
+  String get proxyExampleAccess => config.proxyExampleAccess;
+  String get proxyExampleType => config.proxyExampleType;
+  String get proxyExampleDocsCall => config.proxyExampleDocsCall;
+  MessageDirection get handlerDirection => config.handlerDirection;
+  MessageDirection get senderDirection => config.senderDirection;
   Reference handlerMethodReturns(bool isNotification) =>
-      isNotification ? refer('void Function()') : refer('void');
+      config.handlerMethodReturns(isNotification);
 
   /// Builds the complete [Library] AST containing the proxy, handler, and
   /// sender extension types for all namespaces.
@@ -142,7 +146,7 @@ abstract class ApiGenerator {
       ResolvedType? result, {
       required bool isNotification,
     }) {
-      if (dir == handlerDir || dir == MessageDirection.both) {
+      if (dir == handlerDir || dir == .both) {
         addTo(
           handlerGroups,
           method,
@@ -151,7 +155,7 @@ abstract class ApiGenerator {
           isNotification: isNotification,
         );
       }
-      if (dir == senderDir || dir == MessageDirection.both) {
+      if (dir == senderDir || dir == .both) {
         addTo(
           senderGroups,
           method,
@@ -229,6 +233,7 @@ abstract class ApiGenerator {
         : 'FutureOr<$resultType>';
     final param = paramsType.isNotEmpty ? '$paramsType params' : '';
     final comma = param.isNotEmpty ? ', ' : '';
+
     return '$returnType Function($param${comma}LspRequest context)';
   }
 
