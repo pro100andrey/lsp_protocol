@@ -6,7 +6,28 @@ part 'methods.g.dart';
 
 /// Base interface for LSP method identifiers.
 abstract class LSPMethod {
+  const factory LSPMethod.custom(String value) = CustomLspMethod;
+
   String get value;
+}
+
+/// Custom (non-spec) LSP method identifier.
+final class CustomLspMethod implements LSPMethod {
+  const CustomLspMethod(this.value);
+
+  @override
+  final String value;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is CustomLspMethod && other.value == value);
+
+  @override
+  int get hashCode => value.hashCode;
+
+  @override
+  String toString() => 'CustomLspMethod($value)';
 }
 
 /// LSP notification method identifiers, as sent over the wire.

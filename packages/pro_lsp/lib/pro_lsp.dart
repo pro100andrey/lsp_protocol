@@ -3,6 +3,7 @@
 export 'src/client/lsp_client.dart';
 export 'src/connection/lsp_connection.dart';
 export 'src/connection/lsp_exception.dart';
+export 'src/extensions/model_extensions.dart';
 export 'src/generated/client/client_api.dart';
 export 'src/generated/models/enumerations.dart';
 export 'src/generated/models/methods.dart';

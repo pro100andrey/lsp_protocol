@@ -750,7 +750,9 @@ Handle it (server):
 
 ```dart
 server.textDocument.onCodeAction(
-  (params, context) async => const [CodeAction(title: 'Fix it')],
+  (params, context) => [
+    CodeActionResultItem.codeAction(const CodeAction(title: 'Fix it')),
+  ],
 );
 ```
 
@@ -764,7 +766,7 @@ final result = await client.server.textDocument.codeAction(
     context: CodeActionContext(diagnostics: []),
   ),
 );
-final action = CodeAction.fromJson(result![0] as Map<String, dynamic>);
+final action = result!.single.asCodeAction!;
 ```
 
 ### `codeAction/resolve` — Resolve Code Action

@@ -96,14 +96,21 @@ abstract final class CancellationToken {
 /// Default implementation of [CancellationToken].
 final class _DefaultCancellationToken implements CancellationToken {
   var _isCancelled = false;
-
-  final _onCancelled = StreamController<void>.broadcast();
+  var _isDisposed = false;
+  // Closed in cancel() / dispose().
+  // ignore: close_sinks
+  StreamController<void>? _onCancelled;
 
   @override
   bool get isCancelled => _isCancelled;
 
   @override
-  Stream<void> get onCancelled => _onCancelled.stream;
+  Stream<void> get onCancelled {
+    if (_isCancelled || _isDisposed) {
+      return const Stream<void>.empty();
+    }
+    return (_onCancelled ??= StreamController<void>.broadcast()).stream;
+  }
 
   @override
   void cancel() {
@@ -111,13 +118,22 @@ final class _DefaultCancellationToken implements CancellationToken {
       return;
     }
     _isCancelled = true;
-    _onCancelled.add(null);
-    _onCancelled.close().ignore();
+    final controller = _onCancelled;
+    if (controller != null) {
+      _onCancelled = null;
+      controller.add(null);
+      unawaited(controller.close());
+    }
   }
 
   @override
   void dispose() {
-    unawaited(_onCancelled.close());
+    _isDisposed = true;
+    final controller = _onCancelled;
+    if (controller != null) {
+      _onCancelled = null;
+      unawaited(controller.close());
+    }
   }
 
   @override

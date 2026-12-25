@@ -29,7 +29,7 @@ void main() {
         final exited = Completer<void>();
         final (:server, :client) = await connect(
           configureServer: (server) {
-            server.general.onExit((context) async => exited.complete());
+            server.general.onExit((context) => exited.complete());
           },
         );
 
@@ -48,7 +48,7 @@ void main() {
       final (:server, :client) = await connect(
         configureServer: (server) {
           server.textDocument.onHover(
-            (params, context) async => Hover(
+            (params, context) => Hover(
               contents: HoverContents.markupContent(
                 const MarkupContent(
                   kind: MarkupKind.markdown,
@@ -86,7 +86,7 @@ void main() {
       final (:server, :client) = await connect(
         configureServer: (server) {
           server.textDocument.onDefinition(
-            (params, context) async => DefinitionResult.definition(
+            (params, context) => DefinitionResult.definition(
               Definition.location(target),
             ),
           );
@@ -112,7 +112,7 @@ void main() {
       final (:server, :client) = await connect(
         configureServer: (server) {
           server.textDocument.onDefinition(
-            (params, context) async => DefinitionResult.nullValue(),
+            (params, context) => DefinitionResult.nullValue(),
           );
         },
       );
@@ -133,7 +133,7 @@ void main() {
         final (:server, :client) = await connect(
           configureServer: (server) {
             server.textDocument.onHover(
-              (params, context) async =>
+              (params, context) =>
                   throw LspException.invalidParams('bad position'),
             );
           },
@@ -165,13 +165,13 @@ void main() {
       final (:server, :client) = await connect(
         configureServer: (server) {
           server.textDocument
-            ..onDidOpen((params, context) async {
+            ..onDidOpen((params, context) {
               events.add('open:${params.textDocument.uri}');
             })
-            ..onDidChange((params, context) async {
+            ..onDidChange((params, context) {
               events.add('change:${params.textDocument.version}');
             })
-            ..onDidClose((params, context) async {
+            ..onDidClose((params, context) {
               events.add('close:${params.textDocument.uri}');
               closed.complete();
             });
@@ -226,7 +226,7 @@ void main() {
             // Use didOpen as the trigger: the client is fully `initialized` by
             // the time it sends didOpen, so these server→client messages are
             // accepted by the client's state machine.
-            server.textDocument.onDidOpen((params, context) async {
+            server.textDocument.onDidOpen((params, context) {
               server.client.window.showMessage(
                 const ShowMessageParams(
                   type: MessageType.info,
@@ -255,17 +255,17 @@ void main() {
           },
           configureClient: (client) {
             client.textDocument.onPublishDiagnostics(
-              (params, context) async => diagnostics.complete(params),
+              (params, context) => diagnostics.complete(params),
             );
             client.window
-              ..onShowMessage((params, context) async {
+              ..onShowMessage((params, context) {
                 showMessage.complete(params);
               })
-              ..onLogMessage((params, context) async {
+              ..onLogMessage((params, context) {
                 logMessage.complete(params);
               });
             client.general.onProgress(
-              (params, context) async => progress.complete(params),
+              (params, context) => progress.complete(params),
             );
           },
         );
@@ -322,12 +322,12 @@ void main() {
         },
         configureClient: (client) {
           client.workspace.onConfiguration(
-            (params, context) async => [const LSPAny.bool(true)],
+            (params, context) => [const LSPAny.bool(true)],
           );
           client.window.onShowMessageRequest(
-            (params, context) async => const MessageActionItem(title: 'OK'),
+            (params, context) => const MessageActionItem(title: 'OK'),
           );
-          client.client.onRegisterCapability((params, context) async {
+          client.client.onRegisterCapability((params, context) {
             registered = true;
           });
         },

@@ -1554,7 +1554,18 @@ _SemanticTokensClientCapabilities _$SemanticTokensClientCapabilitiesFromJson(
 ) => _SemanticTokensClientCapabilities(
   requests: _$recordConvert(
     json['requests'],
-    ($jsonValue) => (full: $jsonValue['full'], range: $jsonValue['range']),
+    ($jsonValue) => (
+      full: $jsonValue['full'] == null
+          ? null
+          : SemanticTokensClientCapabilitiesRequestsFull.fromJson(
+              $jsonValue['full'] as Object,
+            ),
+      range: $jsonValue['range'] == null
+          ? null
+          : SemanticTokensClientCapabilitiesRequestsRange.fromJson(
+              $jsonValue['range'] as Object,
+            ),
+    ),
   ),
   tokenTypes: (json['tokenTypes'] as List<dynamic>)
       .map((e) => e as String)
@@ -1576,8 +1587,8 @@ Map<String, dynamic> _$SemanticTokensClientCapabilitiesToJson(
   _SemanticTokensClientCapabilities instance,
 ) => <String, dynamic>{
   'requests': <String, dynamic>{
-    'full': instance.requests.full,
-    'range': instance.requests.range,
+    'full': instance.requests.full?.toJson(),
+    'range': instance.requests.range?.toJson(),
   },
   'tokenTypes': instance.tokenTypes,
   'tokenModifiers': instance.tokenModifiers,
@@ -2088,13 +2099,22 @@ _DocumentDiagnosticReportPartialResult
 _$DocumentDiagnosticReportPartialResultFromJson(Map<String, dynamic> json) =>
     _DocumentDiagnosticReportPartialResult(
       relatedDocuments: (json['relatedDocuments'] as Map<String, dynamic>).map(
-        (k, e) => MapEntry(k, e as Object),
+        (k, e) => MapEntry(
+          k,
+          DocumentDiagnosticReportPartialResultRelatedDocumentsValue.fromJson(
+            e as Object,
+          ),
+        ),
       ),
     );
 
 Map<String, dynamic> _$DocumentDiagnosticReportPartialResultToJson(
   _DocumentDiagnosticReportPartialResult instance,
-) => <String, dynamic>{'relatedDocuments': instance.relatedDocuments};
+) => <String, dynamic>{
+  'relatedDocuments': instance.relatedDocuments.map(
+    (k, e) => MapEntry(k, e.toJson()),
+  ),
+};
 
 _DiagnosticServerCancellationData _$DiagnosticServerCancellationDataFromJson(
   Map<String, dynamic> json,
@@ -2306,7 +2326,11 @@ _CompletionList _$CompletionListFromJson(Map<String, dynamic> json) =>
           data: $jsonValue['data'] == null
               ? null
               : LSPAny.fromJson($jsonValue['data']),
-          editRange: $jsonValue['editRange'],
+          editRange: $jsonValue['editRange'] == null
+              ? null
+              : CompletionListItemDefaultsEditRange.fromJson(
+                  $jsonValue['editRange'] as Object,
+                ),
           insertTextFormat: $enumDecodeNullable(
             _$InsertTextFormatEnumMap,
             $jsonValue['insertTextFormat'],
@@ -2329,7 +2353,7 @@ Map<String, dynamic> _$CompletionListToJson(
       : <String, dynamic>{
           'commitCharacters': instance.itemDefaults!.commitCharacters,
           'data': instance.itemDefaults!.data?.toJson(),
-          'editRange': instance.itemDefaults!.editRange,
+          'editRange': instance.itemDefaults!.editRange?.toJson(),
           'insertTextFormat':
               _$InsertTextFormatEnumMap[instance
                   .itemDefaults!
@@ -2925,7 +2949,14 @@ _$RelatedFullDocumentDiagnosticReportFromJson(Map<String, dynamic> json) =>
       kind: json['kind'] as String? ?? 'full',
       resultId: json['resultId'] as String?,
       relatedDocuments: (json['relatedDocuments'] as Map<String, dynamic>?)
-          ?.map((k, e) => MapEntry(k, e as Object)),
+          ?.map(
+            (k, e) => MapEntry(
+              k,
+              RelatedFullDocumentDiagnosticReportRelatedDocumentsValue.fromJson(
+                e as Object,
+              ),
+            ),
+          ),
     );
 
 Map<String, dynamic> _$RelatedFullDocumentDiagnosticReportToJson(
@@ -2934,24 +2965,35 @@ Map<String, dynamic> _$RelatedFullDocumentDiagnosticReportToJson(
   'items': instance.items.map((e) => e.toJson()).toList(),
   'kind': instance.kind,
   'resultId': ?instance.resultId,
-  'relatedDocuments': ?instance.relatedDocuments,
+  'relatedDocuments': ?instance.relatedDocuments?.map(
+    (k, e) => MapEntry(k, e.toJson()),
+  ),
 };
 
 _RelatedUnchangedDocumentDiagnosticReport
-_$RelatedUnchangedDocumentDiagnosticReportFromJson(Map<String, dynamic> json) =>
-    _RelatedUnchangedDocumentDiagnosticReport(
-      resultId: json['resultId'] as String,
-      kind: json['kind'] as String? ?? 'unchanged',
-      relatedDocuments: (json['relatedDocuments'] as Map<String, dynamic>?)
-          ?.map((k, e) => MapEntry(k, e as Object)),
-    );
+_$RelatedUnchangedDocumentDiagnosticReportFromJson(
+  Map<String, dynamic> json,
+) => _RelatedUnchangedDocumentDiagnosticReport(
+  resultId: json['resultId'] as String,
+  kind: json['kind'] as String? ?? 'unchanged',
+  relatedDocuments: (json['relatedDocuments'] as Map<String, dynamic>?)?.map(
+    (k, e) => MapEntry(
+      k,
+      RelatedUnchangedDocumentDiagnosticReportRelatedDocumentsValue.fromJson(
+        e as Object,
+      ),
+    ),
+  ),
+);
 
 Map<String, dynamic> _$RelatedUnchangedDocumentDiagnosticReportToJson(
   _RelatedUnchangedDocumentDiagnosticReport instance,
 ) => <String, dynamic>{
   'resultId': instance.resultId,
   'kind': instance.kind,
-  'relatedDocuments': ?instance.relatedDocuments,
+  'relatedDocuments': ?instance.relatedDocuments?.map(
+    (k, e) => MapEntry(k, e.toJson()),
+  ),
 };
 
 _FullDocumentDiagnosticReport _$FullDocumentDiagnosticReportFromJson(
@@ -3071,7 +3113,22 @@ _NotebookDocumentChangeEvent _$NotebookDocumentChangeEventFromJson(
         ),
       ),
       textContent: ($jsonValue['textContent'] as List<dynamic>?)
-          ?.map((e) => e as Object)
+          ?.map(
+            (e) => _$recordConvert(
+              e,
+              ($jsonValue) => (
+                changes: ($jsonValue['changes'] as List<dynamic>)
+                    .map(
+                      (e) =>
+                          TextDocumentContentChangeEvent.fromJson(e as Object),
+                    )
+                    .toList(),
+                document: VersionedTextDocumentIdentifier.fromJson(
+                  $jsonValue['document'] as Map<String, dynamic>,
+                ),
+              ),
+            ),
+          )
           .toList(),
     ),
   ),
@@ -3096,7 +3153,14 @@ Map<String, dynamic> _$NotebookDocumentChangeEventToJson(
                       ?.map((e) => e.toJson())
                       .toList(),
                 },
-          'textContent': instance.cells!.textContent,
+          'textContent': instance.cells!.textContent
+              ?.map(
+                (e) => <String, dynamic>{
+                  'changes': e.changes.map((e) => e.toJson()).toList(),
+                  'document': e.document.toJson(),
+                },
+              )
+              .toList(),
         },
 };
 
@@ -4128,12 +4192,10 @@ _SemanticTokensRegistrationOptions _$SemanticTokensRegistrationOptionsFromJson(
   workDoneProgress: json['workDoneProgress'] as bool?,
   range: json['range'] == null
       ? null
-      : SemanticTokensRegistrationOptionsRange.fromJson(
-          json['range'] as Object,
-        ),
+      : SemanticTokensOptionsRange.fromJson(json['range'] as Object),
   full: json['full'] == null
       ? null
-      : SemanticTokensRegistrationOptionsFull.fromJson(json['full'] as Object),
+      : SemanticTokensOptionsFull.fromJson(json['full'] as Object),
   id: json['id'] as String?,
 );
 
@@ -6328,20 +6390,18 @@ Map<String, dynamic> _$NotebookDocumentSyncOptionsToJson(
 };
 
 _NotebookDocumentSyncRegistrationOptions
-_$NotebookDocumentSyncRegistrationOptionsFromJson(
-  Map<String, dynamic> json,
-) => _NotebookDocumentSyncRegistrationOptions(
-  notebookSelector: (json['notebookSelector'] as List<dynamic>)
-      .map(
-        (e) =>
-            NotebookDocumentSyncRegistrationOptionsNotebookSelectorItem.fromJson(
+_$NotebookDocumentSyncRegistrationOptionsFromJson(Map<String, dynamic> json) =>
+    _NotebookDocumentSyncRegistrationOptions(
+      notebookSelector: (json['notebookSelector'] as List<dynamic>)
+          .map(
+            (e) => NotebookDocumentSyncOptionsNotebookSelectorItem.fromJson(
               e as Object,
             ),
-      )
-      .toList(),
-  save: json['save'] as bool?,
-  id: json['id'] as String?,
-);
+          )
+          .toList(),
+      save: json['save'] as bool?,
+      id: json['id'] as String?,
+    );
 
 Map<String, dynamic> _$NotebookDocumentSyncRegistrationOptionsToJson(
   _NotebookDocumentSyncRegistrationOptions instance,

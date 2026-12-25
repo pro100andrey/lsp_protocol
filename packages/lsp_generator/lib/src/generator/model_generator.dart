@@ -52,9 +52,6 @@ final class ModelGenerator {
   /// structures needed.
   late final Set<String> _scalarUnionNames = _ctx.scalarUnionNames;
 
-  /// Inline anonymous unions collected from all class properties.
-  late final Map<String, UnionType> _inlineUnions = _computeInlineUnions();
-
   // Public API
 
   /// Classifies [cls] into a [_ClassCategory] based on its name pattern.
@@ -70,7 +67,7 @@ final class ModelGenerator {
   /// LSP base classes are flattened into their subclasses via
   /// [_allProperties], so they must not be emitted standalone.
   Iterable<ResolvedClass> _classesForCategory(_ClassCategory category) =>
-      _resolved.classes.where(
+      _ctx.state.classes.where(
         (c) => !c.name.startsWith('_') && _classifyClass(c) == category,
       );
 
@@ -83,7 +80,7 @@ final class ModelGenerator {
 
   /// Builds a [Library] containing all resolved classes (anonymous first).
   Library buildStructures() {
-    final allTypes = _resolved.classes.expand(
+    final allTypes = _ctx.state.classes.expand(
       (c) => [...c.properties.map((p) => p.type), ...c.extends$, ...c.mixins$],
     );
 
@@ -127,7 +124,7 @@ final class ModelGenerator {
       ..comments.add(_header)
       ..directives.add(.import('package:json_annotation/json_annotation.dart'))
       ..directives.add(.part(Files.enumerationsG))
-      ..body.addAll(_resolved.enumerations.map(_buildEnum)),
+      ..body.addAll(_ctx.state.enumerations.map(_buildEnum)),
   );
 
   /// Builds a [Library] containing a NotificationMethod enum with one member
@@ -137,8 +134,8 @@ final class ModelGenerator {
   /// notifications, and fall back to the full camelCase path on collisions
   /// (e.g. `textDocument/didOpen` vs `notebookDocument/didOpen`).
   Library buildNotificationMethods() {
-    final notifications = _resolved.notifications;
-    final requests = _resolved.requests;
+    final notifications = _ctx.state.notifications;
+    final requests = _ctx.state.requests;
     final notifNames = dartNames(notifications, (n) => n.method);
     final requestNames = dartNames(requests, (r) => r.method);
 
@@ -150,6 +147,7 @@ final class ModelGenerator {
         )
         ..directives.add(.part(Files.methodsG))
         ..body.add(_buildLSPMethodClass())
+        ..body.add(_buildCustomLspMethodClass())
         ..body.add(
           _buildMethodEnum(
             'NotificationMethod',
@@ -190,6 +188,22 @@ final class ModelGenerator {
       ..name = 'LSPMethod'
       ..abstract = true
       ..docs.add('/// Base interface for LSP method identifiers.');
+    b.constructors.add(
+      .new(
+        (c) => c
+          ..factory = true
+          ..constant = true
+          ..name = 'custom'
+          ..requiredParameters.add(
+            .new(
+              (p) => p
+                ..name = 'value'
+                ..type = refer('String'),
+            ),
+          )
+          ..redirect = refer('CustomLspMethod'),
+      ),
+    );
     b.methods.add(
       .new(
         (m) => m
@@ -200,11 +214,84 @@ final class ModelGenerator {
     );
   });
 
+  /// Builds the value-typed `CustomLspMethod` class for non-spec LSP methods.
+  Spec _buildCustomLspMethodClass() => Class((b) {
+    b
+      ..name = 'CustomLspMethod'
+      ..modifier = .final$
+      ..implements.add(refer('LSPMethod'))
+      ..docs.add('/// Custom (non-spec) LSP method identifier.');
+    b.constructors.add(
+      .new(
+        (c) => c
+          ..constant = true
+          ..requiredParameters.add(
+            .new(
+              (p) => p
+                ..name = 'value'
+                ..toThis = true,
+            ),
+          ),
+      ),
+    );
+    b.fields.add(
+      .new(
+        (f) => f
+          ..modifier = .final$
+          ..name = 'value'
+          ..type = refer('String')
+          ..annotations.add(refer('override')),
+      ),
+    );
+    b.methods
+      ..add(
+        .new(
+          (m) => m
+            ..name = 'operator =='
+            ..returns = refer('bool')
+            ..annotations.add(refer('override'))
+            ..requiredParameters.add(
+              .new(
+                (p) => p
+                  ..name = 'other'
+                  ..type = refer('Object'),
+              ),
+            )
+            ..lambda = true
+            ..body = const Code(
+              'identical(this, other) || '
+              '(other is CustomLspMethod && other.value == value)',
+            ),
+        ),
+      )
+      ..add(
+        .new(
+          (m) => m
+            ..name = 'hashCode'
+            ..type = .getter
+            ..returns = refer('int')
+            ..annotations.add(refer('override'))
+            ..lambda = true
+            ..body = const Code('value.hashCode'),
+        ),
+      )
+      ..add(
+        .new(
+          (m) => m
+            ..name = 'toString'
+            ..returns = refer('String')
+            ..annotations.add(refer('override'))
+            ..lambda = true
+            ..body = const Code(r"'CustomLspMethod($value)'"),
+        ),
+      );
+  });
+
   /// Builds a [Library] containing all resolved type aliases.
   Library buildAliases() {
     // Skip aliases whose name is already a class — avoids ambiguous_export.
     // Skip aliases handled as sealed union classes by [buildUnions].
-    final aliases = _resolved.aliases.where(
+    final aliases = _ctx.state.aliases.where(
       (a) =>
           !_classNames.contains(a.name) && !_sealedUnionNames.contains(a.name),
     );
@@ -238,6 +325,8 @@ final class ModelGenerator {
     isScalar: false,
   );
 
+  /// Inline anonymous unions are already lifted into `_ctx.state.aliases`
+  /// by [CodegenContext].
   /// Builds a [Library] containing extension types for union members,
   /// including both named sealed unions and inline anonymous unions.
   Library _buildUnionLibrary(
@@ -268,25 +357,6 @@ final class ModelGenerator {
       }
     }
 
-    for (final entry in _inlineUnions.entries) {
-      final name = entry.key;
-      final ut = entry.value;
-      final kind = _ctx.classifyUnion(ut);
-      final matchesKind = isScalar ? kind == .scalar : kind != .scalar;
-      if (matchesKind) {
-        specs.add(
-          _buildExtensionTypeUnion(
-            name,
-            ut,
-            docs: _docLines('Inline union: $name.'),
-          ),
-        );
-        if (!isScalar) {
-          referencedTypes.addAll(ut.items);
-        }
-      }
-    }
-
     return .new(
       (b) => b
         ..comments.addAll([
@@ -295,6 +365,7 @@ final class ModelGenerator {
           if (!isScalar) ...[
             'ignore_for_file: deprecated_consistency',
             'ignore_for_file: deprecated_member_use_from_same_package',
+            'ignore_for_file: prefer_if_elements_to_conditional_expressions',
           ],
         ])
         ..directives.addAll(
@@ -481,14 +552,23 @@ final class ModelGenerator {
     }
   }
 
-  /// If [type] is an inline [UnionType] (i.e. not a named alias), returns a
-  /// one-line note listing the variant names, e.g.
+  /// If [type] is an inline [UnionType] (lifted into `_ctx.inlineUnionNames`),
+  /// returns a one-line note listing the variant names, e.g.
   /// `['Type: TextDocumentSyncOptions | TextDocumentSyncKind']`.
   /// Returns an empty list for all other types.
   List<String> _inlineUnionNote(ResolvedType type) {
-    if (type.nonNull case UnionType(:final items)) {
+    final actual = type.nonNull;
+    final union = switch (actual) {
+      final UnionType ut => ut,
+      AliasType(:final ref) when _ctx.inlineUnionNames.contains(ref.name) =>
+        _ctx.aliasMap[ref.name]?.type is UnionType
+            ? _ctx.aliasMap[ref.name]!.type as UnionType
+            : null,
+      _ => null,
+    };
+    if (union != null) {
       return [
-        'Type: ${items.map(
+        'Type: ${union.items.map(
           (e) => '`${ResolvedTypeCodegenX.dartTypeName(e)}`',
         ).join(' | ')}',
       ];
@@ -496,81 +576,8 @@ final class ModelGenerator {
     return const [];
   }
 
-  /// Returns the type reference for a [ResolvedProperty], handling inline
-  /// union types by generating a named union type reference.
-  Reference _propertyTypeRef(String className, ResolvedProperty p) {
-    final inlineUnionName = _getInlineUnionName(className, p.name, p.type);
-    if (inlineUnionName != null) {
-      final actualType = p.type.nonNull;
-      final isNullable = p.optional || p.type is NullableType;
-
-      if (actualType case ListType()) {
-        return TypeReference(
-          (b) => b
-            ..symbol = 'List'
-            ..types.add(refer(inlineUnionName))
-            ..isNullable = isNullable,
-        );
-      } else {
-        return TypeReference(
-          (b) => b
-            ..symbol = inlineUnionName
-            ..isNullable = isNullable,
-        );
-      }
-    }
-
-    return toRef(p.type, nullable: p.optional);
-  }
-
-  /// Returns the unique name of an inline union type for field [propName]
-  /// of class [className], if it is indeed an inline union.
-  String? _getInlineUnionName(
-    String className,
-    String propName,
-    ResolvedType type,
-  ) => switch (type.nonNull) {
-    UnionType() => '$className${capitalize(propName)}',
-    ListType(:final element) => switch (element.nonNull) {
-      UnionType() => '$className${capitalize(propName)}Item',
-      _ => null,
-    },
-    _ => null,
-  };
-
-  /// Traverse all classes and collect all unique inline union types.
-  Map<String, UnionType> _computeInlineUnions() {
-    final result = <String, UnionType>{};
-    for (final cls in _resolved.classes) {
-      for (final prop in _allProperties(cls)) {
-        final name = _getInlineUnionName(cls.name, prop.name, prop.type);
-
-        if (name != null) {
-          final inner = prop.type.nonNull;
-
-          if (inner case UnionType()) {
-            result[name] = inner;
-          } else if (inner case ListType(:final element)) {
-            final innerType = element.nonNull;
-            if (innerType case UnionType()) {
-              result[name] = innerType;
-            }
-          }
-        }
-      }
-    }
-
-    // Synthesize union types for request inline union results
-    for (final req in _resolved.requests) {
-      final resType = req.result;
-
-      if (isRequestResultUnion(resType)) {
-        final unionType = resType!.nonNull as UnionType;
-        final unionName = requestResultUnionName(req.method);
-        result[unionName] = unionType;
-      }
-    }
-
-    return result;
-  }
+  /// Returns the type reference for a [ResolvedProperty]. Inline unions have
+  /// already been lifted into named [AliasType]s by [CodegenContext].
+  Reference _propertyTypeRef(String className, ResolvedProperty p) =>
+      toRef(p.type, nullable: p.optional);
 }

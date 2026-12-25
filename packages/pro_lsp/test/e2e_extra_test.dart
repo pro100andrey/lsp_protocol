@@ -35,7 +35,7 @@ void main() {
       final (:server, :client) = await connect(
         configureServer: (server) {
           server.textDocument.onDidSave(
-            (params, context) async => got.complete(params),
+            (params, context) => got.complete(params),
           );
         },
       );
@@ -53,7 +53,7 @@ void main() {
       final (:server, :client) = await connect(
         configureServer: (server) {
           server.textDocument.onWillSave(
-            (params, context) async => got.complete(params),
+            (params, context) => got.complete(params),
           );
         },
       );
@@ -72,7 +72,7 @@ void main() {
       final (:server, :client) = await connect(
         configureServer: (server) {
           server.workspace.onDidChangeWorkspaceFolders(
-            (params, context) async => got.complete(params),
+            (params, context) => got.complete(params),
           );
         },
       );
@@ -93,7 +93,7 @@ void main() {
       final (:server, :client) = await connect(
         configureServer: (server) {
           server.workspace.onDidCreateFiles(
-            (params, context) async => got.complete(params),
+            (params, context) => got.complete(params),
           );
         },
       );
@@ -109,7 +109,7 @@ void main() {
       final (:server, :client) = await connect(
         configureServer: (server) {
           server.workspace.onDidRenameFiles(
-            (params, context) async => got.complete(params),
+            (params, context) => got.complete(params),
           );
         },
       );
@@ -129,7 +129,7 @@ void main() {
       final (:server, :client) = await connect(
         configureServer: (server) {
           server.workspace.onDidDeleteFiles(
-            (params, context) async => got.complete(params),
+            (params, context) => got.complete(params),
           );
         },
       );
@@ -145,7 +145,7 @@ void main() {
       final (:server, :client) = await connect(
         configureServer: (server) {
           server.workspace.onDidChangeConfiguration(
-            (params, context) async => got.complete(params),
+            (params, context) => got.complete(params),
           );
         },
       );
@@ -163,7 +163,7 @@ void main() {
       final (:server, :client) = await connect(
         configureServer: (server) {
           server.workspace.onDidChangeWatchedFiles(
-            (params, context) async => got.complete(params),
+            (params, context) => got.complete(params),
           );
         },
       );
@@ -183,7 +183,7 @@ void main() {
       final (:server, :client) = await connect(
         configureServer: (server) {
           server.general.onSetTrace(
-            (params, context) async => got.complete(params),
+            (params, context) => got.complete(params),
           );
         },
       );
@@ -199,7 +199,7 @@ void main() {
       final (:server, :client) = await connect(
         configureServer: (server) {
           server.notebookDocument.onDidOpen(
-            (params, context) async => got.complete(params),
+            (params, context) => got.complete(params),
           );
         },
       );
@@ -235,7 +235,7 @@ void main() {
       final (:server, :client) = await connect(
         configureServer: (server) {
           server.notebookDocument.onDidChange(
-            (params, context) async => got.complete(params),
+            (params, context) => got.complete(params),
           );
         },
       );
@@ -257,7 +257,7 @@ void main() {
       final (:server, :client) = await connect(
         configureServer: (server) {
           server.notebookDocument.onDidSave(
-            (params, context) async => got.complete(params),
+            (params, context) => got.complete(params),
           );
         },
       );
@@ -275,7 +275,7 @@ void main() {
       final (:server, :client) = await connect(
         configureServer: (server) {
           server.notebookDocument.onDidClose(
-            (params, context) async => got.complete(params),
+            (params, context) => got.complete(params),
           );
         },
       );
@@ -296,7 +296,7 @@ void main() {
       final (:server, :client) = await connect(
         configureServer: (server) {
           server.window.onWorkDoneProgressCancel(
-            (params, context) async => got.complete(params),
+            (params, context) => got.complete(params),
           );
         },
       );
@@ -323,7 +323,7 @@ void main() {
         },
         configureClient: (client) {
           client.window.onShowDocument(
-            (params, context) async => const ShowDocumentResult(success: true),
+            (params, context) => const ShowDocumentResult(success: true),
           );
         },
       );
@@ -347,7 +347,7 @@ void main() {
           });
         },
         configureClient: (client) {
-          client.window.onWorkDoneProgressCreate((params, context) async {
+          client.window.onWorkDoneProgressCreate((params, context) {
             created.complete();
           });
         },
@@ -374,7 +374,7 @@ void main() {
           });
         },
         configureClient: (client) {
-          client.client.onUnregisterCapability((params, context) async {
+          client.client.onUnregisterCapability((params, context) {
             got.complete(params);
           });
         },
@@ -399,8 +399,7 @@ void main() {
         },
         configureClient: (client) {
           client.workspace.onApplyEdit(
-            (params, context) async =>
-                const ApplyWorkspaceEditResult(applied: true),
+            (params, context) => const ApplyWorkspaceEditResult(applied: true),
           );
         },
       );
@@ -421,7 +420,7 @@ void main() {
         },
         configureClient: (client) {
           client.workspace.onWorkspaceFolders(
-            (context) async => const [
+            (context) => const [
               WorkspaceFolder(uri: 'file:///w', name: 'w'),
             ],
           );
@@ -455,12 +454,12 @@ void main() {
         },
         configureClient: (client) {
           client.workspace
-            ..onFoldingRangeRefresh((context) async => folding.complete())
-            ..onSemanticTokensRefresh((context) async => semantic.complete())
-            ..onInlineValueRefresh((context) async => inlineValue.complete())
-            ..onInlayHintRefresh((context) async => inlayHint.complete())
-            ..onDiagnosticRefresh((context) async => diagnostic.complete())
-            ..onCodeLensRefresh((context) async => codeLens.complete());
+            ..onFoldingRangeRefresh((context) => folding.complete())
+            ..onSemanticTokensRefresh((context) => semantic.complete())
+            ..onInlineValueRefresh((context) => inlineValue.complete())
+            ..onInlayHintRefresh((context) => inlayHint.complete())
+            ..onDiagnosticRefresh((context) => diagnostic.complete())
+            ..onCodeLensRefresh((context) => codeLens.complete());
         },
       );
       openDoc(client);
@@ -480,7 +479,7 @@ void main() {
       final got = Completer<LogTraceParams>();
       final (:server, :client) = await connect(
         configureServer: (server) {
-          server.textDocument.onDidOpen((params, context) async {
+          server.textDocument.onDidOpen((params, context) {
             server.client.general.logTrace(
               const LogTraceParams(message: 'm'),
             );
@@ -488,7 +487,7 @@ void main() {
         },
         configureClient: (client) {
           client.general.onLogTrace(
-            (params, context) async => got.complete(params),
+            (params, context) => got.complete(params),
           );
         },
       );
@@ -501,7 +500,7 @@ void main() {
       final got = Completer<LSPAny>();
       final (:server, :client) = await connect(
         configureServer: (server) {
-          server.textDocument.onDidOpen((params, context) async {
+          server.textDocument.onDidOpen((params, context) {
             server.client.telemetry.event(
               const LSPAny.lspObject({'e': LSPAny.string('x')}),
             );
@@ -509,7 +508,7 @@ void main() {
         },
         configureClient: (client) {
           client.telemetry.onEvent(
-            (params, context) async => got.complete(params),
+            (params, context) => got.complete(params),
           );
         },
       );

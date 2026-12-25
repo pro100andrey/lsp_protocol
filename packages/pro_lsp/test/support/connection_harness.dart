@@ -91,7 +91,7 @@ final class ConnectionHarness {
   Future<void> initialize() async {
     connection.registerRequestHandler(
       RequestMethod.initialize,
-      (params, context) async => <String, dynamic>{
+      (params, context) => <String, dynamic>{
         'capabilities': <String, dynamic>{},
       },
     );

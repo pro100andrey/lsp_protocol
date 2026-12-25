@@ -16,7 +16,7 @@ final class SymbolsFeature extends LspFeature {
   @override
   void register(LspServer server) {
     // textDocument/documentSymbol
-    server.textDocument.onDocumentSymbol((params, context) async {
+    server.textDocument.onDocumentSymbol((params, context) {
       _logger.info(
         '${context.prefix} DocumentSymbol request: ${params.textDocument.uri}',
       );
@@ -68,7 +68,7 @@ final class SymbolsFeature extends LspFeature {
     });
 
     // workspace/symbol
-    server.workspace.onSymbol((params, context) async {
+    server.workspace.onSymbol((params, context) {
       _logger.info(
         '${context.prefix} WorkspaceSymbol request: query="${params.query}"',
       );

@@ -33,6 +33,7 @@ final _mainBarrelSourceExports = [
   'src/client/lsp_client.dart',
   'src/connection/lsp_connection.dart',
   'src/connection/lsp_exception.dart',
+  'src/extensions/model_extensions.dart',
   'src/server/lsp_server.dart',
   'src/transport/lsp_byte_stream_channel.dart',
 ];

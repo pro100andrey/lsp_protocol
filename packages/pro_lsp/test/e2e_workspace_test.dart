@@ -17,7 +17,7 @@ void main() {
       final (:server, :client) = await connect(
         configureServer: (server) {
           server.workspace.onSymbol(
-            (params, context) async => SymbolResult.symbolInformationList(
+            (params, context) => SymbolResult.symbolInformationList(
               const [
                 SymbolInformation(
                   name: 'C',
@@ -41,7 +41,7 @@ void main() {
       final (:server, :client) = await connect(
         configureServer: (server) {
           server.workspace.onExecuteCommand(
-            (params, context) async => const LSPAny.string('ok'),
+            (params, context) => const LSPAny.string('ok'),
           );
         },
       );
@@ -57,7 +57,7 @@ void main() {
       final (:server, :client) = await connect(
         configureServer: (server) {
           server.workspace.onDiagnostic(
-            (params, context) async => WorkspaceDiagnosticReport(
+            (params, context) => WorkspaceDiagnosticReport(
               items: [
                 .workspaceFullDocumentDiagnosticReport(
                   const WorkspaceFullDocumentDiagnosticReport(
@@ -90,7 +90,7 @@ void main() {
       final (:server, :client) = await connect(
         configureServer: (server) {
           server.workspace.onWillCreateFiles(
-            (params, context) async => const WorkspaceEdit(
+            (params, context) => const WorkspaceEdit(
               changes: {
                 'file:///a.dart': [TextEdit(range: _range, newText: 'x')],
               },
@@ -110,7 +110,7 @@ void main() {
       final (:server, :client) = await connect(
         configureServer: (server) {
           server.workspace.onWillRenameFiles(
-            (params, context) async => const WorkspaceEdit(
+            (params, context) => const WorkspaceEdit(
               changes: {
                 'file:///a.dart': [TextEdit(range: _range, newText: 'x')],
               },
@@ -134,7 +134,7 @@ void main() {
       final (:server, :client) = await connect(
         configureServer: (server) {
           server.workspace.onWillDeleteFiles(
-            (params, context) async => const WorkspaceEdit(
+            (params, context) => const WorkspaceEdit(
               changes: {
                 'file:///a.dart': [TextEdit(range: _range, newText: 'x')],
               },
@@ -156,7 +156,7 @@ void main() {
       final (:server, :client) = await connect(
         configureServer: (server) {
           server.callHierarchy.onIncomingCalls(
-            (params, context) async => const [
+            (params, context) => const [
               CallHierarchyIncomingCall(
                 from: CallHierarchyItem(
                   name: 'f',
@@ -191,7 +191,7 @@ void main() {
       final (:server, :client) = await connect(
         configureServer: (server) {
           server.callHierarchy.onOutgoingCalls(
-            (params, context) async => const [
+            (params, context) => const [
               CallHierarchyOutgoingCall(
                 to: CallHierarchyItem(
                   name: 'g',
@@ -228,7 +228,7 @@ void main() {
       final (:server, :client) = await connect(
         configureServer: (server) {
           server.typeHierarchy.onSupertypes(
-            (params, context) async => const [
+            (params, context) => const [
               TypeHierarchyItem(
                 name: 'C',
                 kind: SymbolKind.class$,
@@ -260,7 +260,7 @@ void main() {
       final (:server, :client) = await connect(
         configureServer: (server) {
           server.typeHierarchy.onSubtypes(
-            (params, context) async => const [
+            (params, context) => const [
               TypeHierarchyItem(
                 name: 'D',
                 kind: SymbolKind.class$,
@@ -294,7 +294,7 @@ void main() {
       final (:server, :client) = await connect(
         configureServer: (server) {
           server.inlayHint.onResolve(
-            (params, context) async => const InlayHint(
+            (params, context) => const InlayHint(
               position: Position(line: 0, character: 0),
               label: InlayHintLabel.string('y'),
             ),
@@ -316,8 +316,7 @@ void main() {
       final (:server, :client) = await connect(
         configureServer: (server) {
           server.completionItem.onResolve(
-            (params, context) async =>
-                const CompletionItem(label: 'f', detail: 'd'),
+            (params, context) => const CompletionItem(label: 'f', detail: 'd'),
           );
         },
       );
@@ -333,7 +332,7 @@ void main() {
       final (:server, :client) = await connect(
         configureServer: (server) {
           server.codeAction.onResolve(
-            (params, context) async =>
+            (params, context) =>
                 const CodeAction(title: 'Fix', isPreferred: true),
           );
         },
@@ -350,7 +349,7 @@ void main() {
       final (:server, :client) = await connect(
         configureServer: (server) {
           server.workspaceSymbol.onResolve(
-            (params, context) async => WorkspaceSymbol(
+            (params, context) => WorkspaceSymbol(
               name: 'C',
               kind: SymbolKind.class$,
               location: WorkspaceSymbolLocation.uri(uri: 'file:///a.dart'),
@@ -375,7 +374,7 @@ void main() {
       final (:server, :client) = await connect(
         configureServer: (server) {
           server.codeLens.onResolve(
-            (params, context) async => const CodeLens(
+            (params, context) => const CodeLens(
               range: _range,
               command: Command(title: 't', command: 'c'),
             ),
@@ -394,7 +393,7 @@ void main() {
       final (:server, :client) = await connect(
         configureServer: (server) {
           server.documentLink.onResolve(
-            (params, context) async =>
+            (params, context) =>
                 const DocumentLink(range: _range, target: 'https://x'),
           );
         },

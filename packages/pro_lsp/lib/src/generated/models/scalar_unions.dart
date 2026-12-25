@@ -49,55 +49,6 @@ extension type const ProgressToken._(Object value) {
   }
 }
 
-/// Inline union: CancelParamsId.
-extension type const CancelParamsId._(Object value) {
-  const factory CancelParamsId.fromJson(Object json) = CancelParamsId._;
-
-  const factory CancelParamsId.int(int value) = CancelParamsId._;
-
-  const factory CancelParamsId.string(String value) = CancelParamsId._;
-
-  Object toJson() => value;
-
-  bool get isInt => value is int;
-
-  int? get asInt => isInt ? value as int : null;
-
-  bool get isString => value is String;
-
-  String? get asString => isString ? value as String : null;
-
-  /// Exhaustively matches this `CancelParamsId` union against all variants.
-  R when<R>({
-    required R Function(int value) int,
-    required R Function(String value) string,
-  }) {
-    if (asInt case final v?) {
-      return int(v);
-    }
-    if (asString case final v?) {
-      return string(v);
-    }
-    throw FormatException('Invalid CancelParamsId union value: $value');
-  }
-
-  /// Matches this `CancelParamsId` union against the provided callbacks,
-  /// falling back to [orElse].
-  R maybeWhen<R>({
-    required R Function() orElse,
-    R Function(int value)? int,
-    R Function(String value)? string,
-  }) {
-    if (asInt case final v?) {
-      return int != null ? int(v) : orElse();
-    }
-    if (asString case final v?) {
-      return string != null ? string(v) : orElse();
-    }
-    return orElse();
-  }
-}
-
 /// Inline union: DiagnosticCode.
 extension type const DiagnosticCode._(Object value) {
   const factory DiagnosticCode.fromJson(Object json) = DiagnosticCode._;
@@ -258,6 +209,55 @@ extension type const ParameterInformationLabel._(Object value) {
   }) {
     if (asTuple case final v?) {
       return tuple != null ? tuple(v) : orElse();
+    }
+    if (asString case final v?) {
+      return string != null ? string(v) : orElse();
+    }
+    return orElse();
+  }
+}
+
+/// Inline union: CancelParamsId.
+extension type const CancelParamsId._(Object value) {
+  const factory CancelParamsId.fromJson(Object json) = CancelParamsId._;
+
+  const factory CancelParamsId.int(int value) = CancelParamsId._;
+
+  const factory CancelParamsId.string(String value) = CancelParamsId._;
+
+  Object toJson() => value;
+
+  bool get isInt => value is int;
+
+  int? get asInt => isInt ? value as int : null;
+
+  bool get isString => value is String;
+
+  String? get asString => isString ? value as String : null;
+
+  /// Exhaustively matches this `CancelParamsId` union against all variants.
+  R when<R>({
+    required R Function(int value) int,
+    required R Function(String value) string,
+  }) {
+    if (asInt case final v?) {
+      return int(v);
+    }
+    if (asString case final v?) {
+      return string(v);
+    }
+    throw FormatException('Invalid CancelParamsId union value: $value');
+  }
+
+  /// Matches this `CancelParamsId` union against the provided callbacks,
+  /// falling back to [orElse].
+  R maybeWhen<R>({
+    required R Function() orElse,
+    R Function(int value)? int,
+    R Function(String value)? string,
+  }) {
+    if (asInt case final v?) {
+      return int != null ? int(v) : orElse();
     }
     if (asString case final v?) {
       return string != null ? string(v) : orElse();

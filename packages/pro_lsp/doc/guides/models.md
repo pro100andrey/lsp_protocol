@@ -38,13 +38,13 @@ final back = ServerCapabilities.fromJson(json);
 assert(back == updated);
 ```
 
-`fromJson` / `toJson` matter when you receive a result typed as raw JSON. For
-example, `textDocument/codeAction` returns `List<Object?>` on the wire, so you
-re-hydrate each element yourself:
+`fromJson` / `toJson` are also handy when working with custom requests or raw
+JSON payloads, while spec union lists like `textDocument/codeAction` return
+typed items (`List<CodeActionResultItem>?`):
 
 ```dart
-final raw = await client.server.textDocument.codeAction(params);
-final action = CodeAction.fromJson(raw![0] as Map<String, dynamic>);
+final actions = await client.server.textDocument.codeAction(params);
+final action = actions!.single.asCodeAction!;
 ```
 
 ---

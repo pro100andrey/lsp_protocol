@@ -50,7 +50,7 @@ void main() {
     Future<void> initialize() async {
       connection.registerRequestHandler(
         RequestMethod.initialize,
-        (params, context) async => <String, dynamic>{
+        (params, context) => <String, dynamic>{
           'capabilities': <String, dynamic>{},
         },
       );
@@ -72,7 +72,7 @@ void main() {
         const method = _CustomMethod(r'$/myExtension');
         connection.registerCustomRequestHandler(
           method,
-          (params, context) async => <String, dynamic>{
+          (params, context) => <String, dynamic>{
             'echo': (params! as Map)['x'],
           },
         );
@@ -99,7 +99,7 @@ void main() {
         const method = _CustomMethod(r'$/myExtension');
         connection.registerCustomRequestHandler(
           method,
-          (params, context) async => 'should not run',
+          (params, context) => 'should not run',
         );
 
         final response = responseForId(1);

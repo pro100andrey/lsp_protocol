@@ -48,7 +48,7 @@ final class WorkspaceFoldersManager extends LspFeature {
     _registration = server.workspace.onDidChangeWorkspaceFolders((
       params,
       context,
-    ) async {
+    ) {
       final added = params.event.added;
       final removed = params.event.removed;
 

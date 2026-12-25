@@ -54,7 +54,7 @@ void main() {
 
       h.connection.registerRequestHandler(
         RequestMethod.hover,
-        (params, context) async => null,
+        (params, context) => null,
       );
       expect(h.connection.registeredMethods, contains(RequestMethod.hover));
 

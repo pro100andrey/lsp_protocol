@@ -3,7 +3,12 @@ part of 'codegen_type.dart';
 /// Context object holding resolved type information and O(1) lookup maps for
 /// code generation, union classification, and structural discrimination.
 final class CodegenContext {
-  CodegenContext(this.state)
+  factory CodegenContext(ResolveResult rawState) {
+    final lifted = _liftInlineUnions(rawState);
+    return CodegenContext._(lifted.state, lifted.inlineUnionNames);
+  }
+
+  CodegenContext._(this.state, this.inlineUnionNames)
     : classNames = state.classes.map((c) => c.name).toSet(),
       classMap = {for (final c in state.classes) c.name: c},
       enumMap = {for (final e in state.enumerations) e.name: e},
@@ -31,6 +36,7 @@ final class CodegenContext {
   }
 
   final ResolveResult state;
+  final Set<String> inlineUnionNames;
   final Set<String> classNames;
   final Set<String> sealedUnionNames;
   final Set<String> scalarUnionNames;
@@ -312,3 +318,195 @@ typedef CodegenUnionCheck = ({
   String fieldName,
   String? literalValue,
 });
+
+/// Recursively lifts every anonymous inline [UnionType] across aliases,
+/// classes, requests, and notifications into a named [ResolvedAlias] appended
+/// to `ResolveResult.aliases`.
+({ResolveResult state, Set<String> inlineUnionNames}) _liftInlineUnions(
+  ResolveResult raw,
+) {
+  final rawClassNames = {for (final c in raw.classes) c.name};
+  final rawAliasNames = {for (final a in raw.aliases) a.name};
+  final reservedNames = <String>{
+    ...rawClassNames,
+    for (final e in raw.enumerations) e.name,
+    ...rawAliasNames,
+  };
+  final synthesized = <String, ResolvedAlias>{};
+  final inlineUnionNames = <String>{};
+  final rewrittenClasses = <String, ResolvedClass>{};
+  final rewrittenAliases = <String, ResolvedAlias>{};
+
+  ResolvedAlias registerInlineUnion(String baseName, UnionType ut) {
+    final existing = synthesized[baseName];
+    if (existing != null && existing.type == ut) {
+      return existing;
+    }
+
+    var name = baseName;
+    if (reservedNames.contains(name) || synthesized.containsKey(name)) {
+      var suffix = 2;
+      while (reservedNames.contains('$baseName$suffix') ||
+          synthesized.containsKey('$baseName$suffix')) {
+        suffix++;
+      }
+      name = '$baseName$suffix';
+    }
+
+    final alias = ResolvedAlias(
+      name: name,
+      type: ut,
+      documentation: 'Inline union: $name.',
+    );
+    synthesized[name] = alias;
+    inlineUnionNames.add(name);
+    return alias;
+  }
+
+  late ResolvedClass Function(ResolvedClass) rewriteClass;
+  late ResolvedAlias Function(ResolvedAlias) rewriteAlias;
+
+  ResolvedType liftType(String prefix, ResolvedType type) => switch (type) {
+    NullableType(:final inner) => NullableType(inner: liftType(prefix, inner)),
+    ListType(:final element) => ListType(
+      element: liftType('${prefix}Item', element),
+    ),
+    MapType(:final key, :final value) => MapType(
+      key: liftType('${prefix}Key', key),
+      value: liftType('${prefix}Value', value),
+    ),
+    TupleType(:final items) => TupleType(
+      items: [
+        for (var i = 0; i < items.length; i++)
+          liftType('$prefix\$${i + 1}', items[i]),
+      ],
+    ),
+    InlineRecord(:final fields) => InlineRecord(
+      fields: [
+        for (final f in fields)
+          f.copyWith(type: liftType('$prefix${capitalize(f.name)}', f.type)),
+      ],
+    ),
+    UnionType(:final items) => (() {
+      final liftedUnion = UnionType(
+        items: [for (final item in items) liftType(prefix, item)],
+      );
+      return AliasType(ref: registerInlineUnion(prefix, liftedUnion));
+    })(),
+    ClassType(:final ref) when rawClassNames.contains(ref.name) => ClassType(
+      ref: rewriteClass(ref),
+    ),
+    AliasType(:final ref) when rawAliasNames.contains(ref.name) => AliasType(
+      ref: rewriteAlias(ref),
+    ),
+    _ => type,
+  };
+
+  rewriteClass = (cls) {
+    final existing = rewrittenClasses[cls.name];
+    if (existing != null) {
+      return existing;
+    }
+    final placeholder = ResolvedClass(
+      name: cls.name,
+      properties: const [],
+      documentation: cls.documentation,
+      since: cls.since,
+      proposed: cls.proposed,
+    );
+    rewrittenClasses[cls.name] = placeholder;
+    final cleanName = cls.name.replaceFirst(RegExp('^_+'), '');
+    placeholder
+      ..extends$ = [
+        for (final ext in cls.extends$) ClassType(ref: rewriteClass(ext.ref)),
+      ]
+      ..mixins$ = [
+        for (final mix in cls.mixins$) ClassType(ref: rewriteClass(mix.ref)),
+      ]
+      ..properties = [
+        for (final p in cls.properties)
+          p.copyWith(type: liftType('$cleanName${capitalize(p.name)}', p.type)),
+      ];
+    return placeholder;
+  };
+
+  rewriteAlias = (alias) {
+    final existing = rewrittenAliases[alias.name];
+    if (existing != null) {
+      return existing;
+    }
+    final placeholder = ResolvedAlias(
+      name: alias.name,
+      type: alias.type,
+      documentation: alias.documentation,
+      since: alias.since,
+      deprecated: alias.deprecated,
+      proposed: alias.proposed,
+    );
+    rewrittenAliases[alias.name] = placeholder;
+    if (alias.type case UnionType(:final items)) {
+      placeholder.type = UnionType(
+        items: [for (final item in items) liftType(alias.name, item)],
+      );
+    } else {
+      placeholder.type = liftType(alias.name, alias.type);
+    }
+    return placeholder;
+  };
+
+  final liftedAliases = [
+    for (final a in raw.aliases) rewriteAlias(a),
+  ];
+  final liftedClasses = [
+    for (final c in raw.classes) rewriteClass(c),
+  ];
+  final liftedRequests = [
+    for (final req in raw.requests)
+      req.copyWith(
+        params: req.params == null
+            ? null
+            : liftType(
+                '${capitalize(namespacedMethod(req.method).$2)}Params',
+                req.params!,
+              ),
+        result: req.result == null
+            ? null
+            : liftType(requestResultUnionName(req.method), req.result!),
+      ),
+  ];
+  final liftedNotifications = [
+    for (final notif in raw.notifications)
+      notif.copyWith(
+        params: notif.params == null
+            ? null
+            : liftType(
+                '${capitalize(namespacedMethod(notif.method).$2)}Params',
+                notif.params!,
+              ),
+      ),
+  ];
+
+  final allAliases = List<ResolvedAlias>.unmodifiable([
+    ...liftedAliases,
+    ...synthesized.values,
+  ]);
+  final normalizedRegistry = Map<String, ResolvedDecl>.unmodifiable({
+    ...raw.registry,
+    for (final c in liftedClasses) c.name: c,
+    for (final a in allAliases) a.name: a,
+  });
+
+  return (
+    state: (
+      registry: normalizedRegistry,
+      classes: List<ResolvedClass>.unmodifiable(liftedClasses),
+      enumerations: raw.enumerations,
+      aliases: allAliases,
+      notifications: List<ResolvedNotification>.unmodifiable(
+        liftedNotifications,
+      ),
+      requests: List<ResolvedRequest>.unmodifiable(liftedRequests),
+    ),
+    inlineUnionNames: inlineUnionNames,
+  );
+}

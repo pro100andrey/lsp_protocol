@@ -13,6 +13,7 @@ export '../connection/cancellation_token.dart';
 export '../connection/lsp_request.dart';
 export '../connection/lsp_state.dart';
 export '../connection/middleware.dart' hide composeMiddlewares;
+export '../extensions/model_extensions.dart';
 export '../generated/client/client_api.dart';
 
 /// Top-level LSP client.

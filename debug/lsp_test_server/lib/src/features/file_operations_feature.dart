@@ -9,7 +9,7 @@ final class FileOperationsFeature extends LspFeature {
 
   @override
   void register(LspServer server) {
-    server.workspace.onWillCreateFiles((params, context) async {
+    server.workspace.onWillCreateFiles((params, context) {
       _logger.info(
         '${context.prefix} Files will be created: '
         '${params.files.map((f) => f.uri).join(', ')}',
@@ -17,7 +17,7 @@ final class FileOperationsFeature extends LspFeature {
       return const .new();
     });
 
-    server.workspace.onWillRenameFiles((params, context) async {
+    server.workspace.onWillRenameFiles((params, context) {
       final filesStr = params.files
           .map((f) => '${f.oldUri} -> ${f.newUri}')
           .join(', ');
@@ -25,7 +25,7 @@ final class FileOperationsFeature extends LspFeature {
       return const .new();
     });
 
-    server.workspace.onWillDeleteFiles((params, context) async {
+    server.workspace.onWillDeleteFiles((params, context) {
       _logger.info(
         '${context.prefix} Files will be deleted: '
         '${params.files.map((f) => f.uri).join(', ')}',
@@ -33,21 +33,21 @@ final class FileOperationsFeature extends LspFeature {
       return const .new();
     });
 
-    server.workspace.onDidCreateFiles((params, context) async {
+    server.workspace.onDidCreateFiles((params, context) {
       _logger.info(
         '${context.prefix} Files created: '
         '${params.files.map((f) => f.uri).join(', ')}',
       );
     });
 
-    server.workspace.onDidRenameFiles((params, context) async {
+    server.workspace.onDidRenameFiles((params, context) {
       final filesStr = params.files
           .map((f) => '${f.oldUri} -> ${f.newUri}')
           .join(', ');
       _logger.info('${context.prefix} Files renamed: $filesStr');
     });
 
-    server.workspace.onDidDeleteFiles((params, context) async {
+    server.workspace.onDidDeleteFiles((params, context) {
       _logger.info(
         '${context.prefix} Files deleted: '
         '${params.files.map((f) => f.uri).join(', ')}',

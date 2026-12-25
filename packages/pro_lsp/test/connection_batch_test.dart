@@ -14,11 +14,11 @@ void main() {
       h.connection
         ..registerRequestHandler(
           RequestMethod.hover,
-          (params, context) async => <String, dynamic>{'kind': 'hover'},
+          (params, context) => <String, dynamic>{'kind': 'hover'},
         )
         ..registerRequestHandler(
           RequestMethod.definition,
-          (params, context) async => <String, dynamic>{'kind': 'definition'},
+          (params, context) => <String, dynamic>{'kind': 'definition'},
         );
       await h.initialize();
 
@@ -51,7 +51,7 @@ void main() {
     test('a batch carrying a cancelRequest is handled without error', () async {
       h.connection.registerRequestHandler(
         RequestMethod.hover,
-        (params, context) async => <String, dynamic>{'kind': 'hover'},
+        (params, context) => <String, dynamic>{'kind': 'hover'},
       );
       await h.initialize();
 

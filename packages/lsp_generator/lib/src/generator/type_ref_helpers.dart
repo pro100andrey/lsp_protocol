@@ -56,19 +56,19 @@ Reference toTypeRef(ResolvedType type) => switch (type) {
   ListType(:final element) => TypeReference(
     (b) => b
       ..symbol = 'List'
-      ..types.add(toTypeRef(element)),
+      ..types.add(toRef(element)),
   ),
   MapType(:final key, :final value) => TypeReference(
     (b) => b
       ..symbol = 'Map'
-      ..types.addAll([toTypeRef(key), toTypeRef(value)]),
+      ..types.addAll([toRef(key), toRef(value)]),
   ),
-  NullableType(:final inner) => toTypeRef(inner).asNullable,
+  NullableType(:final inner) => toRef(inner).asNullable,
   UnionType() => TypeReference((b) => b..symbol = 'Object'),
   TupleType(:final items) => RecordType(
     (b) {
       for (final item in items) {
-        b.positionalFieldTypes.add(toTypeRef(item));
+        b.positionalFieldTypes.add(toRef(item));
       }
     },
   ),

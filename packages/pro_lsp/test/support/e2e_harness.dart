@@ -46,7 +46,7 @@ E2EConnect e2eHarness() {
 
     final server = LspServer.fromChannel(controller.local)
       ..general.onInitialize(
-        (params, context) async => const InitializeResult(
+        (params, context) => const InitializeResult(
           capabilities: ServerCapabilities(
             hoverProvider: .bool(true),
             definitionProvider: .bool(true),

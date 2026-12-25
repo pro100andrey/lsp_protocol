@@ -11,12 +11,12 @@ import 'type_ref_helpers.dart';
 abstract class ApiGenerator {
   ApiGenerator(this.resolved) : _ctx = CodegenContext(resolved) {
     requestMethods = {
-      for (final e in dartNames(resolved.requests, (r) => r.method).entries)
+      for (final e in dartNames(_ctx.state.requests, (r) => r.method).entries)
         e.key.method: e.value,
     };
     notificationMethods = {
       for (final e in dartNames(
-        resolved.notifications,
+        _ctx.state.notifications,
         (n) => n.method,
       ).entries)
         e.key.method: e.value,
@@ -65,6 +65,15 @@ abstract class ApiGenerator {
       ),
     ];
 
+    final allEntries = [
+      ...groups.handlerGroups.values.expand((e) => e),
+      ...groups.senderGroups.values.expand((e) => e),
+    ];
+    final needsScalarUnions = allEntries.any(
+      (e) =>
+          _referencesScalarUnion(e.params) || _referencesScalarUnion(e.result),
+    );
+
     return Library(
       (b) => b
         ..comments.addAll(['GENERATED — do not edit.'])
@@ -75,12 +84,28 @@ abstract class ApiGenerator {
           .import('../../connection/lsp_exception.dart'),
           .import('../../connection/lsp_request.dart'),
           .import('../../connection/params_parser.dart'),
+          if (needsScalarUnions) .import('../models/scalar_unions.dart'),
           .import('../models/structures.dart'),
           .import('../models/unions.dart'),
         ])
         ..body.addAll(specs),
     );
   }
+
+  bool _referencesScalarUnion(ResolvedType? type) => switch (type) {
+    null => false,
+    AliasType(:final ref) => _ctx.scalarUnionNames.contains(ref.name),
+    ListType(:final element) => _referencesScalarUnion(element),
+    MapType(:final key, :final value) =>
+      _referencesScalarUnion(key) || _referencesScalarUnion(value),
+    NullableType(:final inner) => _referencesScalarUnion(inner),
+    TupleType(:final items) => items.any(_referencesScalarUnion),
+    InlineRecord(:final fields) => fields.any(
+      (f) => _referencesScalarUnion(f.type),
+    ),
+    UnionType(:final items) => items.any(_referencesScalarUnion),
+    _ => false,
+  };
 
   GroupedMethods groupByNamespace({
     required MessageDirection handlerDir,
@@ -137,7 +162,7 @@ abstract class ApiGenerator {
       }
     }
 
-    for (final req in resolved.requests) {
+    for (final req in _ctx.state.requests) {
       process(
         req.method,
         req.messageDirection,
@@ -147,7 +172,7 @@ abstract class ApiGenerator {
       );
     }
 
-    for (final notif in resolved.notifications) {
+    for (final notif in _ctx.state.notifications) {
       process(
         notif.method,
         notif.messageDirection,
@@ -199,7 +224,9 @@ abstract class ApiGenerator {
     required String resultType,
     required bool isNotification,
   }) {
-    final returnType = isNotification ? 'Future<void>' : 'Future<$resultType>';
+    final returnType = isNotification
+        ? 'FutureOr<void>'
+        : 'FutureOr<$resultType>';
     final param = paramsType.isNotEmpty ? '$paramsType params' : '';
     final comma = param.isNotEmpty ? ', ' : '';
     return '$returnType Function($param${comma}LspRequest context)';
@@ -268,6 +295,7 @@ abstract class ApiGenerator {
     Expression expr,
     ResolvedType element, {
     required bool isNullable,
+    int depth = 0,
   }) {
     final elActual = element.nonNull;
     final needsDynamicToJson =
@@ -281,26 +309,19 @@ abstract class ApiGenerator {
       return expr;
     }
 
-    final body = needsDynamicToJson
-        ? refer('e').asA(refer('dynamic')).property('toJson').call([])
+    final emitter = DartEmitter.scoped(useNullSafetySyntax: true);
+    final exprCode = expr.accept(emitter).toString();
+    final loopVar = depth == 0 ? 'e' : 'e$depth';
+    final nullSafe = element is NullableType ? '?' : '';
+    final itemCode = needsDynamicToJson
+        ? '($loopVar as dynamic)$nullSafe.toJson()'
         : (needsToJson
-              ? refer('e').property('toJson').call([])
-              : refer('e').property('value'));
-
-    final closure = Method(
-      (b) => b
-        ..lambda = true
-        ..requiredParameters.add(.new((b) => b..name = 'e'))
-        ..body = body.code,
-    ).closure;
-
-    return isNullable
-        ? expr
-              .nullSafeProperty('map')
-              .call([closure])
-              .property('toList')
-              .call([])
-        : expr.property('map').call([closure]).property('toList').call([]);
+              ? '$loopVar$nullSafe.toJson()'
+              : '$loopVar$nullSafe.value');
+    final listCode = '[for (final $loopVar in $exprCode) $itemCode]';
+    return CodeExpression(
+      Code(isNullable ? '$exprCode == null ? null : $listCode' : listCode),
+    );
   }
 
   /// Generates wire-decoding return statements for a sender body driven
@@ -342,6 +363,7 @@ abstract class ApiGenerator {
     ResolvedType actual,
     Expression expr, {
     String? wireMethod,
+    int depth = 0,
   }) => switch (actual) {
     DartCoreType(dartName: 'Object?' || 'Object') => expr,
     DartCoreType(:final dartName) => expr.bareAsA(refer(dartName)),
@@ -375,26 +397,26 @@ abstract class ApiGenerator {
               expr.bareAsA(refer(en.valueType)),
             ]).nullChecked;
     })(),
-    AliasType(:final ref) => _decodeValueExpr(ref.type, expr),
-    ListType(:final element) => _decodeListExpr(expr, element),
+    AliasType(:final ref) => _decodeValueExpr(ref.type, expr, depth: depth),
+    ListType(:final element) => _decodeListExpr(expr, element, depth: depth),
     MapType() => expr.bareAsA(jsonMapRef),
     _ => expr.bareAsA(refer(ResolvedTypeCodegenX.dartTypeName(actual))),
   };
 
-  Expression _decodeListExpr(Expression expr, ResolvedType element) {
+  Expression _decodeListExpr(
+    Expression expr,
+    ResolvedType element, {
+    int depth = 0,
+  }) {
     final isElNullable = element is NullableType;
     final elActual = element.nonNull;
-
-    if (elActual case ClassType(:final ref) when !isElNullable) {
-      return expr
-          .asA(refer('List'))
-          .property('cast')
-          .call([], {}, [jsonMapRef])
-          .property('map')
-          .call([refer(ref.name).property('fromJson')])
-          .property('toList')
-          .call([]);
-    }
+    final emitter = DartEmitter.scoped(useNullSafetySyntax: true);
+    final exprCode = expr.accept(emitter).toString();
+    final listExpr = expr is Reference
+        ? '$exprCode as List'
+        : '($exprCode) as List';
+    final loopVar = depth == 0 ? 'e' : 'e$depth';
+    final e = refer(loopVar);
 
     if (elActual is UnionType ||
         (elActual is DartCoreType &&
@@ -405,34 +427,24 @@ abstract class ApiGenerator {
               (elActual is DartCoreType && elActual.dartName == 'Object?')
           ? 'Object?'
           : 'Object';
-      return expr
-          .asA(refer('List'))
-          .property('cast')
-          .call([], {}, [refer(castTarget)])
-          .property('toList')
-          .call([]);
+      return CodeExpression(
+        Code('[for (final $loopVar in $listExpr) $loopVar as $castTarget]'),
+      );
     }
 
-    final e = refer('e');
     final decodedEl = isElNullable
         ? e
               .equalTo(literalNull)
-              .conditional(literalNull, _decodeValueExpr(elActual, e))
-        : _decodeValueExpr(elActual, e);
+              .conditional(
+                literalNull,
+                _decodeValueExpr(elActual, e, depth: depth + 1),
+              )
+        : _decodeValueExpr(elActual, e, depth: depth + 1);
+    final decodedCode = decodedEl.accept(emitter).toString();
 
-    return expr
-        .asA(refer('List'))
-        .property('map')
-        .call([
-          Method(
-            (b) => b
-              ..lambda = true
-              ..requiredParameters.add(.new((b) => b..name = 'e'))
-              ..body = decodedEl.code,
-          ).closure,
-        ])
-        .property('toList')
-        .call([]);
+    return CodeExpression(
+      Code('[for (final $loopVar in $listExpr) $decodedCode]'),
+    );
   }
 
   Code _parseParamStatement(ResolvedType params) {

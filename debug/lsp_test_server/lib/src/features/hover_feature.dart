@@ -15,7 +15,7 @@ final class HoverFeature extends LspFeature {
 
   @override
   void register(LspServer server) {
-    server.textDocument.onHover((params, context) async {
+    server.textDocument.onHover((params, context) {
       _logger.info(
         '${context.prefix} Hover request: ${params.textDocument.uri}, '
         'position ${params.position.line}:${params.position.character}',

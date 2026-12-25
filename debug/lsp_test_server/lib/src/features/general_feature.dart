@@ -23,7 +23,7 @@ final class GeneralFeature extends LspFeature {
 
   @override
   void register(LspServer server) {
-    server.general.onInitialize((params, context) async {
+    server.general.onInitialize((params, context) {
       _logger.info('${context.prefix} Received initialize request');
 
       // Set initial workspace folders in the manager
@@ -90,11 +90,11 @@ final class GeneralFeature extends LspFeature {
       }
     });
 
-    server.general.onShutdown((context) async {
+    server.general.onShutdown((context) {
       _logger.info('${context.prefix} Received shutdown request');
     });
 
-    server.general.onExit((context) async {
+    server.general.onExit((context) {
       _logger.info('${context.prefix} Received exit notification');
     });
   }

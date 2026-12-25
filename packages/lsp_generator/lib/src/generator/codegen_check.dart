@@ -28,8 +28,12 @@ extension ResolvedTypeCheckX on ResolvedType {
 
   /// Generates an expression to convert a value to its wire (JSON)
   /// representation.
-  Expression toWireExpression(Expression expr, CodegenContext ctx) {
-    final isNullable = this is NullableType;
+  Expression toWireExpression(
+    Expression expr,
+    CodegenContext ctx, {
+    bool nullable = false,
+  }) {
+    final isNullable = nullable || this is NullableType;
     final actual = nonNull;
 
     if (actual.hasToJson(ctx)) {
@@ -46,19 +50,54 @@ extension ResolvedTypeCheckX on ResolvedType {
 
     return switch (actual) {
       ListType(:final element) => (() {
-        if (element.nonNull.hasToJson(ctx) ||
-            element.nonNull.isClosedEnum(ctx)) {
-          final closure = element.nonNull.hasToJson(ctx)
-              ? refer('(e) => e.toJson()')
-              : refer('(e) => e.value');
-
-          final mapCall = isNullable
-              ? expr.nullSafeProperty('map')
-              : expr.property('map');
-
-          return mapCall.call([closure]).property('toList').call([]);
+        final itemWire = element.toWireExpression(refer('e'), ctx);
+        if (itemWire is Reference && itemWire.symbol == 'e') {
+          return expr;
         }
-        return expr;
+        final emitter = DartEmitter.scoped(useNullSafetySyntax: true);
+        final exprCode = expr.accept(emitter).toString();
+        final itemCode = itemWire.accept(emitter).toString();
+        if (isNullable) {
+          return CodeExpression(
+            Code('$exprCode?.map((e) => $itemCode).toList()'),
+          );
+        }
+        return CodeExpression(Code('[for (final e in $exprCode) $itemCode]'));
+      })(),
+      InlineRecord(:final fields) => (() {
+        final emitter = DartEmitter.scoped(useNullSafetySyntax: true);
+        final exprCode = expr.accept(emitter).toString();
+        if (fields.isEmpty) {
+          if (isNullable) {
+            return CodeExpression(
+              Code(
+                '(switch ($exprCode) '
+                '{ _? => const <String, dynamic>{}, null => null })',
+              ),
+            );
+          }
+          return const CodeExpression(Code('const <String, dynamic>{}'));
+        }
+        final target = isNullable ? refer('v') : expr;
+        final entries = <String>[
+          for (final f in fields)
+            [
+              "'${f.name}': ",
+              if (f.optional) '?',
+              '${f.type.toWireExpression(
+                target.property(f.name),
+                ctx,
+                nullable: f.optional,
+              ).accept(emitter)}',
+            ].join(),
+        ];
+        final mapCode = '{${entries.join(', ')}}';
+        if (isNullable) {
+          return CodeExpression(
+            Code('(switch ($exprCode) { final v? => $mapCode, null => null })'),
+          );
+        }
+        return CodeExpression(Code(mapCode));
       })(),
       TupleType(:final items) => (() {
         final listExprs = <Expression>[];
@@ -68,7 +107,11 @@ extension ResolvedTypeCheckX on ResolvedType {
         }
         return literalList(listExprs);
       })(),
-      NullableType(:final inner) => inner.toWireExpression(expr, ctx),
+      NullableType(:final inner) => inner.toWireExpression(
+        expr,
+        ctx,
+        nullable: true,
+      ),
       _ => expr,
     };
   }

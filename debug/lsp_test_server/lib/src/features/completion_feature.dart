@@ -17,7 +17,7 @@ final class CompletionFeature extends LspFeature {
 
   @override
   void register(LspServer server) {
-    server.textDocument.onCompletion((params, context) async {
+    server.textDocument.onCompletion((params, context) {
       _logger.info(
         '${context.prefix} Completion request: ${params.textDocument.uri}',
       );

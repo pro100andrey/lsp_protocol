@@ -6,7 +6,7 @@ void main() async {
 
   // 1. Connection Initialization (mandatory step in the LSP handshake)
   server.general.onInitialize(
-    (params, context) async => const InitializeResult(
+    (params, context) => const InitializeResult(
       capabilities: ServerCapabilities(
         hoverProvider: .bool(true),
       ),
@@ -16,7 +16,7 @@ void main() async {
 
   // 2. Register a Hover Handler
   server.textDocument.onHover(
-    (params, context) async => Hover(
+    (params, context) => Hover(
       contents: HoverContents.markupContent(
         MarkupContent(
           kind: .markdown,

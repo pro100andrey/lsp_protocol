@@ -43,7 +43,7 @@ extension type ServerToClientProxy(LspConnection _c) {
 extension type ServerTextDocumentHandlers(LspConnection _c) {
   /// Registers handler for `textDocument/implementation`.
   void onImplementation(
-    Future<ImplementationResult> Function(
+    FutureOr<ImplementationResult> Function(
       ImplementationParams params,
       LspRequest context,
     )
@@ -56,7 +56,7 @@ extension type ServerTextDocumentHandlers(LspConnection _c) {
 
   /// Registers handler for `textDocument/typeDefinition`.
   void onTypeDefinition(
-    Future<TypeDefinitionResult> Function(
+    FutureOr<TypeDefinitionResult> Function(
       TypeDefinitionParams params,
       LspRequest context,
     )
@@ -69,7 +69,7 @@ extension type ServerTextDocumentHandlers(LspConnection _c) {
 
   /// Registers handler for `textDocument/documentColor`.
   void onDocumentColor(
-    Future<List<ColorInformation>> Function(
+    FutureOr<List<ColorInformation>> Function(
       DocumentColorParams params,
       LspRequest context,
     )
@@ -77,12 +77,12 @@ extension type ServerTextDocumentHandlers(LspConnection _c) {
   ) => _c.registerRequestHandler(.documentColor, (j, c) async {
     final params = parseParams(j, DocumentColorParams.fromJson);
     final result = await handler(params, c);
-    return result.map((e) => e.toJson()).toList();
+    return [for (final e in result) e.toJson()];
   });
 
   /// Registers handler for `textDocument/colorPresentation`.
   void onColorPresentation(
-    Future<List<ColorPresentation>> Function(
+    FutureOr<List<ColorPresentation>> Function(
       ColorPresentationParams params,
       LspRequest context,
     )
@@ -90,12 +90,12 @@ extension type ServerTextDocumentHandlers(LspConnection _c) {
   ) => _c.registerRequestHandler(.colorPresentation, (j, c) async {
     final params = parseParams(j, ColorPresentationParams.fromJson);
     final result = await handler(params, c);
-    return result.map((e) => e.toJson()).toList();
+    return [for (final e in result) e.toJson()];
   });
 
   /// Registers handler for `textDocument/foldingRange`.
   void onFoldingRange(
-    Future<List<FoldingRange>?> Function(
+    FutureOr<List<FoldingRange>?> Function(
       FoldingRangeParams params,
       LspRequest context,
     )
@@ -103,12 +103,12 @@ extension type ServerTextDocumentHandlers(LspConnection _c) {
   ) => _c.registerRequestHandler(.foldingRange, (j, c) async {
     final params = parseParams(j, FoldingRangeParams.fromJson);
     final result = await handler(params, c);
-    return result?.map((e) => e.toJson()).toList();
+    return result == null ? null : [for (final e in result) e.toJson()];
   });
 
   /// Registers handler for `textDocument/declaration`.
   void onDeclaration(
-    Future<DeclarationResult> Function(
+    FutureOr<DeclarationResult> Function(
       DeclarationParams params,
       LspRequest context,
     )
@@ -121,7 +121,7 @@ extension type ServerTextDocumentHandlers(LspConnection _c) {
 
   /// Registers handler for `textDocument/selectionRange`.
   void onSelectionRange(
-    Future<List<SelectionRange>?> Function(
+    FutureOr<List<SelectionRange>?> Function(
       SelectionRangeParams params,
       LspRequest context,
     )
@@ -129,12 +129,12 @@ extension type ServerTextDocumentHandlers(LspConnection _c) {
   ) => _c.registerRequestHandler(.selectionRange, (j, c) async {
     final params = parseParams(j, SelectionRangeParams.fromJson);
     final result = await handler(params, c);
-    return result?.map((e) => e.toJson()).toList();
+    return result == null ? null : [for (final e in result) e.toJson()];
   });
 
   /// Registers handler for `textDocument/prepareCallHierarchy`.
   void onPrepareCallHierarchy(
-    Future<List<CallHierarchyItem>?> Function(
+    FutureOr<List<CallHierarchyItem>?> Function(
       CallHierarchyPrepareParams params,
       LspRequest context,
     )
@@ -142,12 +142,12 @@ extension type ServerTextDocumentHandlers(LspConnection _c) {
   ) => _c.registerRequestHandler(.prepareCallHierarchy, (j, c) async {
     final params = parseParams(j, CallHierarchyPrepareParams.fromJson);
     final result = await handler(params, c);
-    return result?.map((e) => e.toJson()).toList();
+    return result == null ? null : [for (final e in result) e.toJson()];
   });
 
   /// Registers handler for `textDocument/semanticTokens/full`.
   void onSemanticTokensFull(
-    Future<SemanticTokens?> Function(
+    FutureOr<SemanticTokens?> Function(
       SemanticTokensParams params,
       LspRequest context,
     )
@@ -160,7 +160,7 @@ extension type ServerTextDocumentHandlers(LspConnection _c) {
 
   /// Registers handler for `textDocument/semanticTokens/full/delta`.
   void onSemanticTokensFullDelta(
-    Future<SemanticTokensFullDeltaResult> Function(
+    FutureOr<SemanticTokensFullDeltaResult> Function(
       SemanticTokensDeltaParams params,
       LspRequest context,
     )
@@ -173,7 +173,7 @@ extension type ServerTextDocumentHandlers(LspConnection _c) {
 
   /// Registers handler for `textDocument/semanticTokens/range`.
   void onSemanticTokensRange(
-    Future<SemanticTokens?> Function(
+    FutureOr<SemanticTokens?> Function(
       SemanticTokensRangeParams params,
       LspRequest context,
     )
@@ -186,7 +186,7 @@ extension type ServerTextDocumentHandlers(LspConnection _c) {
 
   /// Registers handler for `textDocument/linkedEditingRange`.
   void onLinkedEditingRange(
-    Future<LinkedEditingRanges?> Function(
+    FutureOr<LinkedEditingRanges?> Function(
       LinkedEditingRangeParams params,
       LspRequest context,
     )
@@ -199,17 +199,17 @@ extension type ServerTextDocumentHandlers(LspConnection _c) {
 
   /// Registers handler for `textDocument/moniker`.
   void onMoniker(
-    Future<List<Moniker>?> Function(MonikerParams params, LspRequest context)
+    FutureOr<List<Moniker>?> Function(MonikerParams params, LspRequest context)
     handler,
   ) => _c.registerRequestHandler(.moniker, (j, c) async {
     final params = parseParams(j, MonikerParams.fromJson);
     final result = await handler(params, c);
-    return result?.map((e) => e.toJson()).toList();
+    return result == null ? null : [for (final e in result) e.toJson()];
   });
 
   /// Registers handler for `textDocument/prepareTypeHierarchy`.
   void onPrepareTypeHierarchy(
-    Future<List<TypeHierarchyItem>?> Function(
+    FutureOr<List<TypeHierarchyItem>?> Function(
       TypeHierarchyPrepareParams params,
       LspRequest context,
     )
@@ -217,12 +217,12 @@ extension type ServerTextDocumentHandlers(LspConnection _c) {
   ) => _c.registerRequestHandler(.prepareTypeHierarchy, (j, c) async {
     final params = parseParams(j, TypeHierarchyPrepareParams.fromJson);
     final result = await handler(params, c);
-    return result?.map((e) => e.toJson()).toList();
+    return result == null ? null : [for (final e in result) e.toJson()];
   });
 
   /// Registers handler for `textDocument/inlineValue`.
   void onInlineValue(
-    Future<List<InlineValue>?> Function(
+    FutureOr<List<InlineValue>?> Function(
       InlineValueParams params,
       LspRequest context,
     )
@@ -230,12 +230,12 @@ extension type ServerTextDocumentHandlers(LspConnection _c) {
   ) => _c.registerRequestHandler(.inlineValue, (j, c) async {
     final params = parseParams(j, InlineValueParams.fromJson);
     final result = await handler(params, c);
-    return result?.map((e) => e.toJson()).toList();
+    return result == null ? null : [for (final e in result) e.toJson()];
   });
 
   /// Registers handler for `textDocument/inlayHint`.
   void onInlayHint(
-    Future<List<InlayHint>?> Function(
+    FutureOr<List<InlayHint>?> Function(
       InlayHintParams params,
       LspRequest context,
     )
@@ -243,12 +243,12 @@ extension type ServerTextDocumentHandlers(LspConnection _c) {
   ) => _c.registerRequestHandler(.inlayHint, (j, c) async {
     final params = parseParams(j, InlayHintParams.fromJson);
     final result = await handler(params, c);
-    return result?.map((e) => e.toJson()).toList();
+    return result == null ? null : [for (final e in result) e.toJson()];
   });
 
   /// Registers handler for `textDocument/diagnostic`.
   void onDiagnostic(
-    Future<DocumentDiagnosticReport> Function(
+    FutureOr<DocumentDiagnosticReport> Function(
       DocumentDiagnosticParams params,
       LspRequest context,
     )
@@ -261,7 +261,7 @@ extension type ServerTextDocumentHandlers(LspConnection _c) {
 
   /// Registers handler for `textDocument/inlineCompletion`.
   void onInlineCompletion(
-    Future<InlineCompletionResult> Function(
+    FutureOr<InlineCompletionResult> Function(
       InlineCompletionParams params,
       LspRequest context,
     )
@@ -274,7 +274,7 @@ extension type ServerTextDocumentHandlers(LspConnection _c) {
 
   /// Registers handler for `textDocument/willSaveWaitUntil`.
   void onWillSaveWaitUntil(
-    Future<List<TextEdit>?> Function(
+    FutureOr<List<TextEdit>?> Function(
       WillSaveTextDocumentParams params,
       LspRequest context,
     )
@@ -282,12 +282,12 @@ extension type ServerTextDocumentHandlers(LspConnection _c) {
   ) => _c.registerRequestHandler(.willSaveWaitUntil, (j, c) async {
     final params = parseParams(j, WillSaveTextDocumentParams.fromJson);
     final result = await handler(params, c);
-    return result?.map((e) => e.toJson()).toList();
+    return result == null ? null : [for (final e in result) e.toJson()];
   });
 
   /// Registers handler for `textDocument/completion`.
   void onCompletion(
-    Future<CompletionResult> Function(
+    FutureOr<CompletionResult> Function(
       CompletionParams params,
       LspRequest context,
     )
@@ -300,7 +300,7 @@ extension type ServerTextDocumentHandlers(LspConnection _c) {
 
   /// Registers handler for `textDocument/hover`.
   void onHover(
-    Future<Hover?> Function(HoverParams params, LspRequest context) handler,
+    FutureOr<Hover?> Function(HoverParams params, LspRequest context) handler,
   ) => _c.registerRequestHandler(.hover, (j, c) async {
     final params = parseParams(j, HoverParams.fromJson);
     final result = await handler(params, c);
@@ -309,7 +309,7 @@ extension type ServerTextDocumentHandlers(LspConnection _c) {
 
   /// Registers handler for `textDocument/signatureHelp`.
   void onSignatureHelp(
-    Future<SignatureHelp?> Function(
+    FutureOr<SignatureHelp?> Function(
       SignatureHelpParams params,
       LspRequest context,
     )
@@ -322,7 +322,7 @@ extension type ServerTextDocumentHandlers(LspConnection _c) {
 
   /// Registers handler for `textDocument/definition`.
   void onDefinition(
-    Future<DefinitionResult> Function(
+    FutureOr<DefinitionResult> Function(
       DefinitionParams params,
       LspRequest context,
     )
@@ -335,17 +335,20 @@ extension type ServerTextDocumentHandlers(LspConnection _c) {
 
   /// Registers handler for `textDocument/references`.
   void onReferences(
-    Future<List<Location>?> Function(ReferenceParams params, LspRequest context)
+    FutureOr<List<Location>?> Function(
+      ReferenceParams params,
+      LspRequest context,
+    )
     handler,
   ) => _c.registerRequestHandler(.references, (j, c) async {
     final params = parseParams(j, ReferenceParams.fromJson);
     final result = await handler(params, c);
-    return result?.map((e) => e.toJson()).toList();
+    return result == null ? null : [for (final e in result) e.toJson()];
   });
 
   /// Registers handler for `textDocument/documentHighlight`.
   void onDocumentHighlight(
-    Future<List<DocumentHighlight>?> Function(
+    FutureOr<List<DocumentHighlight>?> Function(
       DocumentHighlightParams params,
       LspRequest context,
     )
@@ -353,12 +356,12 @@ extension type ServerTextDocumentHandlers(LspConnection _c) {
   ) => _c.registerRequestHandler(.documentHighlight, (j, c) async {
     final params = parseParams(j, DocumentHighlightParams.fromJson);
     final result = await handler(params, c);
-    return result?.map((e) => e.toJson()).toList();
+    return result == null ? null : [for (final e in result) e.toJson()];
   });
 
   /// Registers handler for `textDocument/documentSymbol`.
   void onDocumentSymbol(
-    Future<DocumentSymbolResult> Function(
+    FutureOr<DocumentSymbolResult> Function(
       DocumentSymbolParams params,
       LspRequest context,
     )
@@ -371,27 +374,33 @@ extension type ServerTextDocumentHandlers(LspConnection _c) {
 
   /// Registers handler for `textDocument/codeAction`.
   void onCodeAction(
-    Future<List<Object>?> Function(CodeActionParams params, LspRequest context)
+    FutureOr<List<CodeActionResultItem>?> Function(
+      CodeActionParams params,
+      LspRequest context,
+    )
     handler,
   ) => _c.registerRequestHandler(.codeAction, (j, c) async {
     final params = parseParams(j, CodeActionParams.fromJson);
     final result = await handler(params, c);
-    return result?.map((e) => (e as dynamic).toJson()).toList();
+    return result == null ? null : [for (final e in result) e.toJson()];
   });
 
   /// Registers handler for `textDocument/codeLens`.
   void onCodeLens(
-    Future<List<CodeLens>?> Function(CodeLensParams params, LspRequest context)
+    FutureOr<List<CodeLens>?> Function(
+      CodeLensParams params,
+      LspRequest context,
+    )
     handler,
   ) => _c.registerRequestHandler(.codeLens, (j, c) async {
     final params = parseParams(j, CodeLensParams.fromJson);
     final result = await handler(params, c);
-    return result?.map((e) => e.toJson()).toList();
+    return result == null ? null : [for (final e in result) e.toJson()];
   });
 
   /// Registers handler for `textDocument/documentLink`.
   void onDocumentLink(
-    Future<List<DocumentLink>?> Function(
+    FutureOr<List<DocumentLink>?> Function(
       DocumentLinkParams params,
       LspRequest context,
     )
@@ -399,12 +408,12 @@ extension type ServerTextDocumentHandlers(LspConnection _c) {
   ) => _c.registerRequestHandler(.documentLink, (j, c) async {
     final params = parseParams(j, DocumentLinkParams.fromJson);
     final result = await handler(params, c);
-    return result?.map((e) => e.toJson()).toList();
+    return result == null ? null : [for (final e in result) e.toJson()];
   });
 
   /// Registers handler for `textDocument/formatting`.
   void onFormatting(
-    Future<List<TextEdit>?> Function(
+    FutureOr<List<TextEdit>?> Function(
       DocumentFormattingParams params,
       LspRequest context,
     )
@@ -412,12 +421,12 @@ extension type ServerTextDocumentHandlers(LspConnection _c) {
   ) => _c.registerRequestHandler(.formatting, (j, c) async {
     final params = parseParams(j, DocumentFormattingParams.fromJson);
     final result = await handler(params, c);
-    return result?.map((e) => e.toJson()).toList();
+    return result == null ? null : [for (final e in result) e.toJson()];
   });
 
   /// Registers handler for `textDocument/rangeFormatting`.
   void onRangeFormatting(
-    Future<List<TextEdit>?> Function(
+    FutureOr<List<TextEdit>?> Function(
       DocumentRangeFormattingParams params,
       LspRequest context,
     )
@@ -425,12 +434,12 @@ extension type ServerTextDocumentHandlers(LspConnection _c) {
   ) => _c.registerRequestHandler(.rangeFormatting, (j, c) async {
     final params = parseParams(j, DocumentRangeFormattingParams.fromJson);
     final result = await handler(params, c);
-    return result?.map((e) => e.toJson()).toList();
+    return result == null ? null : [for (final e in result) e.toJson()];
   });
 
   /// Registers handler for `textDocument/rangesFormatting`.
   void onRangesFormatting(
-    Future<List<TextEdit>?> Function(
+    FutureOr<List<TextEdit>?> Function(
       DocumentRangesFormattingParams params,
       LspRequest context,
     )
@@ -438,12 +447,12 @@ extension type ServerTextDocumentHandlers(LspConnection _c) {
   ) => _c.registerRequestHandler(.rangesFormatting, (j, c) async {
     final params = parseParams(j, DocumentRangesFormattingParams.fromJson);
     final result = await handler(params, c);
-    return result?.map((e) => e.toJson()).toList();
+    return result == null ? null : [for (final e in result) e.toJson()];
   });
 
   /// Registers handler for `textDocument/onTypeFormatting`.
   void onOnTypeFormatting(
-    Future<List<TextEdit>?> Function(
+    FutureOr<List<TextEdit>?> Function(
       DocumentOnTypeFormattingParams params,
       LspRequest context,
     )
@@ -451,12 +460,12 @@ extension type ServerTextDocumentHandlers(LspConnection _c) {
   ) => _c.registerRequestHandler(.onTypeFormatting, (j, c) async {
     final params = parseParams(j, DocumentOnTypeFormattingParams.fromJson);
     final result = await handler(params, c);
-    return result?.map((e) => e.toJson()).toList();
+    return result == null ? null : [for (final e in result) e.toJson()];
   });
 
   /// Registers handler for `textDocument/rename`.
   void onRename(
-    Future<WorkspaceEdit?> Function(RenameParams params, LspRequest context)
+    FutureOr<WorkspaceEdit?> Function(RenameParams params, LspRequest context)
     handler,
   ) => _c.registerRequestHandler(.rename, (j, c) async {
     final params = parseParams(j, RenameParams.fromJson);
@@ -466,7 +475,7 @@ extension type ServerTextDocumentHandlers(LspConnection _c) {
 
   /// Registers handler for `textDocument/prepareRename`.
   void onPrepareRename(
-    Future<PrepareRenameResult?> Function(
+    FutureOr<PrepareRenameResult?> Function(
       PrepareRenameParams params,
       LspRequest context,
     )
@@ -479,7 +488,10 @@ extension type ServerTextDocumentHandlers(LspConnection _c) {
 
   /// Registers handler for `textDocument/didOpen`.
   void Function() onDidOpen(
-    Future<void> Function(DidOpenTextDocumentParams params, LspRequest context)
+    FutureOr<void> Function(
+      DidOpenTextDocumentParams params,
+      LspRequest context,
+    )
     handler,
   ) => _c.registerNotificationHandler(.textDocumentDidOpen, (j, c) async {
     final params = parseParams(j, DidOpenTextDocumentParams.fromJson);
@@ -488,7 +500,7 @@ extension type ServerTextDocumentHandlers(LspConnection _c) {
 
   /// Registers handler for `textDocument/didChange`.
   void Function() onDidChange(
-    Future<void> Function(
+    FutureOr<void> Function(
       DidChangeTextDocumentParams params,
       LspRequest context,
     )
@@ -500,7 +512,10 @@ extension type ServerTextDocumentHandlers(LspConnection _c) {
 
   /// Registers handler for `textDocument/didClose`.
   void Function() onDidClose(
-    Future<void> Function(DidCloseTextDocumentParams params, LspRequest context)
+    FutureOr<void> Function(
+      DidCloseTextDocumentParams params,
+      LspRequest context,
+    )
     handler,
   ) => _c.registerNotificationHandler(.textDocumentDidClose, (j, c) async {
     final params = parseParams(j, DidCloseTextDocumentParams.fromJson);
@@ -509,7 +524,10 @@ extension type ServerTextDocumentHandlers(LspConnection _c) {
 
   /// Registers handler for `textDocument/didSave`.
   void Function() onDidSave(
-    Future<void> Function(DidSaveTextDocumentParams params, LspRequest context)
+    FutureOr<void> Function(
+      DidSaveTextDocumentParams params,
+      LspRequest context,
+    )
     handler,
   ) => _c.registerNotificationHandler(.textDocumentDidSave, (j, c) async {
     final params = parseParams(j, DidSaveTextDocumentParams.fromJson);
@@ -518,7 +536,10 @@ extension type ServerTextDocumentHandlers(LspConnection _c) {
 
   /// Registers handler for `textDocument/willSave`.
   void Function() onWillSave(
-    Future<void> Function(WillSaveTextDocumentParams params, LspRequest context)
+    FutureOr<void> Function(
+      WillSaveTextDocumentParams params,
+      LspRequest context,
+    )
     handler,
   ) => _c.registerNotificationHandler(.willSave, (j, c) async {
     final params = parseParams(j, WillSaveTextDocumentParams.fromJson);
@@ -530,7 +551,7 @@ extension type ServerTextDocumentHandlers(LspConnection _c) {
 extension type ServerCallHierarchyHandlers(LspConnection _c) {
   /// Registers handler for `callHierarchy/incomingCalls`.
   void onIncomingCalls(
-    Future<List<CallHierarchyIncomingCall>?> Function(
+    FutureOr<List<CallHierarchyIncomingCall>?> Function(
       CallHierarchyIncomingCallsParams params,
       LspRequest context,
     )
@@ -538,12 +559,12 @@ extension type ServerCallHierarchyHandlers(LspConnection _c) {
   ) => _c.registerRequestHandler(.incomingCalls, (j, c) async {
     final params = parseParams(j, CallHierarchyIncomingCallsParams.fromJson);
     final result = await handler(params, c);
-    return result?.map((e) => e.toJson()).toList();
+    return result == null ? null : [for (final e in result) e.toJson()];
   });
 
   /// Registers handler for `callHierarchy/outgoingCalls`.
   void onOutgoingCalls(
-    Future<List<CallHierarchyOutgoingCall>?> Function(
+    FutureOr<List<CallHierarchyOutgoingCall>?> Function(
       CallHierarchyOutgoingCallsParams params,
       LspRequest context,
     )
@@ -551,7 +572,7 @@ extension type ServerCallHierarchyHandlers(LspConnection _c) {
   ) => _c.registerRequestHandler(.outgoingCalls, (j, c) async {
     final params = parseParams(j, CallHierarchyOutgoingCallsParams.fromJson);
     final result = await handler(params, c);
-    return result?.map((e) => e.toJson()).toList();
+    return result == null ? null : [for (final e in result) e.toJson()];
   });
 }
 
@@ -559,7 +580,7 @@ extension type ServerCallHierarchyHandlers(LspConnection _c) {
 extension type ServerWorkspaceHandlers(LspConnection _c) {
   /// Registers handler for `workspace/willCreateFiles`.
   void onWillCreateFiles(
-    Future<WorkspaceEdit?> Function(
+    FutureOr<WorkspaceEdit?> Function(
       CreateFilesParams params,
       LspRequest context,
     )
@@ -572,7 +593,7 @@ extension type ServerWorkspaceHandlers(LspConnection _c) {
 
   /// Registers handler for `workspace/willRenameFiles`.
   void onWillRenameFiles(
-    Future<WorkspaceEdit?> Function(
+    FutureOr<WorkspaceEdit?> Function(
       RenameFilesParams params,
       LspRequest context,
     )
@@ -585,7 +606,7 @@ extension type ServerWorkspaceHandlers(LspConnection _c) {
 
   /// Registers handler for `workspace/willDeleteFiles`.
   void onWillDeleteFiles(
-    Future<WorkspaceEdit?> Function(
+    FutureOr<WorkspaceEdit?> Function(
       DeleteFilesParams params,
       LspRequest context,
     )
@@ -598,7 +619,7 @@ extension type ServerWorkspaceHandlers(LspConnection _c) {
 
   /// Registers handler for `workspace/diagnostic`.
   void onDiagnostic(
-    Future<WorkspaceDiagnosticReport> Function(
+    FutureOr<WorkspaceDiagnosticReport> Function(
       WorkspaceDiagnosticParams params,
       LspRequest context,
     )
@@ -611,7 +632,7 @@ extension type ServerWorkspaceHandlers(LspConnection _c) {
 
   /// Registers handler for `workspace/symbol`.
   void onSymbol(
-    Future<SymbolResult> Function(
+    FutureOr<SymbolResult> Function(
       WorkspaceSymbolParams params,
       LspRequest context,
     )
@@ -624,7 +645,7 @@ extension type ServerWorkspaceHandlers(LspConnection _c) {
 
   /// Registers handler for `workspace/executeCommand`.
   void onExecuteCommand(
-    Future<LSPAny?> Function(ExecuteCommandParams params, LspRequest context)
+    FutureOr<LSPAny?> Function(ExecuteCommandParams params, LspRequest context)
     handler,
   ) => _c.registerRequestHandler(.executeCommand, (j, c) async {
     final params = parseParams(j, ExecuteCommandParams.fromJson);
@@ -634,7 +655,7 @@ extension type ServerWorkspaceHandlers(LspConnection _c) {
 
   /// Registers handler for `workspace/didChangeWorkspaceFolders`.
   void Function() onDidChangeWorkspaceFolders(
-    Future<void> Function(
+    FutureOr<void> Function(
       DidChangeWorkspaceFoldersParams params,
       LspRequest context,
     )
@@ -646,7 +667,8 @@ extension type ServerWorkspaceHandlers(LspConnection _c) {
 
   /// Registers handler for `workspace/didCreateFiles`.
   void Function() onDidCreateFiles(
-    Future<void> Function(CreateFilesParams params, LspRequest context) handler,
+    FutureOr<void> Function(CreateFilesParams params, LspRequest context)
+    handler,
   ) => _c.registerNotificationHandler(.didCreateFiles, (j, c) async {
     final params = parseParams(j, CreateFilesParams.fromJson);
     await handler(params, c);
@@ -654,7 +676,8 @@ extension type ServerWorkspaceHandlers(LspConnection _c) {
 
   /// Registers handler for `workspace/didRenameFiles`.
   void Function() onDidRenameFiles(
-    Future<void> Function(RenameFilesParams params, LspRequest context) handler,
+    FutureOr<void> Function(RenameFilesParams params, LspRequest context)
+    handler,
   ) => _c.registerNotificationHandler(.didRenameFiles, (j, c) async {
     final params = parseParams(j, RenameFilesParams.fromJson);
     await handler(params, c);
@@ -662,7 +685,8 @@ extension type ServerWorkspaceHandlers(LspConnection _c) {
 
   /// Registers handler for `workspace/didDeleteFiles`.
   void Function() onDidDeleteFiles(
-    Future<void> Function(DeleteFilesParams params, LspRequest context) handler,
+    FutureOr<void> Function(DeleteFilesParams params, LspRequest context)
+    handler,
   ) => _c.registerNotificationHandler(.didDeleteFiles, (j, c) async {
     final params = parseParams(j, DeleteFilesParams.fromJson);
     await handler(params, c);
@@ -670,7 +694,7 @@ extension type ServerWorkspaceHandlers(LspConnection _c) {
 
   /// Registers handler for `workspace/didChangeConfiguration`.
   void Function() onDidChangeConfiguration(
-    Future<void> Function(
+    FutureOr<void> Function(
       DidChangeConfigurationParams params,
       LspRequest context,
     )
@@ -682,7 +706,7 @@ extension type ServerWorkspaceHandlers(LspConnection _c) {
 
   /// Registers handler for `workspace/didChangeWatchedFiles`.
   void Function() onDidChangeWatchedFiles(
-    Future<void> Function(
+    FutureOr<void> Function(
       DidChangeWatchedFilesParams params,
       LspRequest context,
     )
@@ -697,7 +721,7 @@ extension type ServerWorkspaceHandlers(LspConnection _c) {
 extension type ServerTypeHierarchyHandlers(LspConnection _c) {
   /// Registers handler for `typeHierarchy/supertypes`.
   void onSupertypes(
-    Future<List<TypeHierarchyItem>?> Function(
+    FutureOr<List<TypeHierarchyItem>?> Function(
       TypeHierarchySupertypesParams params,
       LspRequest context,
     )
@@ -705,12 +729,12 @@ extension type ServerTypeHierarchyHandlers(LspConnection _c) {
   ) => _c.registerRequestHandler(.supertypes, (j, c) async {
     final params = parseParams(j, TypeHierarchySupertypesParams.fromJson);
     final result = await handler(params, c);
-    return result?.map((e) => e.toJson()).toList();
+    return result == null ? null : [for (final e in result) e.toJson()];
   });
 
   /// Registers handler for `typeHierarchy/subtypes`.
   void onSubtypes(
-    Future<List<TypeHierarchyItem>?> Function(
+    FutureOr<List<TypeHierarchyItem>?> Function(
       TypeHierarchySubtypesParams params,
       LspRequest context,
     )
@@ -718,7 +742,7 @@ extension type ServerTypeHierarchyHandlers(LspConnection _c) {
   ) => _c.registerRequestHandler(.subtypes, (j, c) async {
     final params = parseParams(j, TypeHierarchySubtypesParams.fromJson);
     final result = await handler(params, c);
-    return result?.map((e) => e.toJson()).toList();
+    return result == null ? null : [for (final e in result) e.toJson()];
   });
 }
 
@@ -726,7 +750,7 @@ extension type ServerTypeHierarchyHandlers(LspConnection _c) {
 extension type ServerInlayHintHandlers(LspConnection _c) {
   /// Registers handler for `inlayHint/resolve`.
   void onResolve(
-    Future<InlayHint> Function(InlayHint params, LspRequest context) handler,
+    FutureOr<InlayHint> Function(InlayHint params, LspRequest context) handler,
   ) => _c.registerRequestHandler(.inlayHintResolve, (j, c) async {
     final params = parseParams(j, InlayHint.fromJson);
     final result = await handler(params, c);
@@ -738,7 +762,7 @@ extension type ServerInlayHintHandlers(LspConnection _c) {
 extension type ServerGeneralHandlers(LspConnection _c) {
   /// Registers handler for `initialize`.
   void onInitialize(
-    Future<InitializeResult> Function(
+    FutureOr<InitializeResult> Function(
       InitializeParams params,
       LspRequest context,
     )
@@ -750,7 +774,7 @@ extension type ServerGeneralHandlers(LspConnection _c) {
   });
 
   /// Registers handler for `shutdown`.
-  void onShutdown(Future<void> Function(LspRequest context) handler) =>
+  void onShutdown(FutureOr<void> Function(LspRequest context) handler) =>
       _c.registerRequestHandler(.shutdown, (j, c) async {
         await handler(c);
         return null;
@@ -758,21 +782,22 @@ extension type ServerGeneralHandlers(LspConnection _c) {
 
   /// Registers handler for `initialized`.
   void Function() onInitialized(
-    Future<void> Function(InitializedParams params, LspRequest context) handler,
+    FutureOr<void> Function(InitializedParams params, LspRequest context)
+    handler,
   ) => _c.registerNotificationHandler(.initialized, (j, c) async {
     final params = parseParams(j, InitializedParams.fromJson);
     await handler(params, c);
   });
 
   /// Registers handler for `exit`.
-  void Function() onExit(Future<void> Function(LspRequest context) handler) =>
+  void Function() onExit(FutureOr<void> Function(LspRequest context) handler) =>
       _c.registerNotificationHandler(.exit, (j, c) async {
         await handler(c);
       });
 
   /// Registers handler for `$/setTrace`.
   void Function() onSetTrace(
-    Future<void> Function(SetTraceParams params, LspRequest context) handler,
+    FutureOr<void> Function(SetTraceParams params, LspRequest context) handler,
   ) => _c.registerNotificationHandler(.setTrace, (j, c) async {
     final params = parseParams(j, SetTraceParams.fromJson);
     await handler(params, c);
@@ -780,7 +805,7 @@ extension type ServerGeneralHandlers(LspConnection _c) {
 
   /// Registers handler for `$/cancelRequest`.
   void Function() onCancelRequest(
-    Future<void> Function(CancelParams params, LspRequest context) handler,
+    FutureOr<void> Function(CancelParams params, LspRequest context) handler,
   ) => _c.registerNotificationHandler(.cancelRequest, (j, c) async {
     final params = parseParams(j, CancelParams.fromJson);
     await handler(params, c);
@@ -788,7 +813,7 @@ extension type ServerGeneralHandlers(LspConnection _c) {
 
   /// Registers handler for `$/progress`.
   void Function() onProgress(
-    Future<void> Function(ProgressParams params, LspRequest context) handler,
+    FutureOr<void> Function(ProgressParams params, LspRequest context) handler,
   ) => _c.registerNotificationHandler(.progress, (j, c) async {
     final params = parseParams(j, ProgressParams.fromJson);
     await handler(params, c);
@@ -799,7 +824,7 @@ extension type ServerGeneralHandlers(LspConnection _c) {
 extension type ServerCompletionItemHandlers(LspConnection _c) {
   /// Registers handler for `completionItem/resolve`.
   void onResolve(
-    Future<CompletionItem> Function(CompletionItem params, LspRequest context)
+    FutureOr<CompletionItem> Function(CompletionItem params, LspRequest context)
     handler,
   ) => _c.registerRequestHandler(.completionItemResolve, (j, c) async {
     final params = parseParams(j, CompletionItem.fromJson);
@@ -812,7 +837,8 @@ extension type ServerCompletionItemHandlers(LspConnection _c) {
 extension type ServerCodeActionHandlers(LspConnection _c) {
   /// Registers handler for `codeAction/resolve`.
   void onResolve(
-    Future<CodeAction> Function(CodeAction params, LspRequest context) handler,
+    FutureOr<CodeAction> Function(CodeAction params, LspRequest context)
+    handler,
   ) => _c.registerRequestHandler(.codeActionResolve, (j, c) async {
     final params = parseParams(j, CodeAction.fromJson);
     final result = await handler(params, c);
@@ -824,7 +850,10 @@ extension type ServerCodeActionHandlers(LspConnection _c) {
 extension type ServerWorkspaceSymbolHandlers(LspConnection _c) {
   /// Registers handler for `workspaceSymbol/resolve`.
   void onResolve(
-    Future<WorkspaceSymbol> Function(WorkspaceSymbol params, LspRequest context)
+    FutureOr<WorkspaceSymbol> Function(
+      WorkspaceSymbol params,
+      LspRequest context,
+    )
     handler,
   ) => _c.registerRequestHandler(.workspaceSymbolResolve, (j, c) async {
     final params = parseParams(j, WorkspaceSymbol.fromJson);
@@ -837,7 +866,7 @@ extension type ServerWorkspaceSymbolHandlers(LspConnection _c) {
 extension type ServerCodeLensHandlers(LspConnection _c) {
   /// Registers handler for `codeLens/resolve`.
   void onResolve(
-    Future<CodeLens> Function(CodeLens params, LspRequest context) handler,
+    FutureOr<CodeLens> Function(CodeLens params, LspRequest context) handler,
   ) => _c.registerRequestHandler(.codeLensResolve, (j, c) async {
     final params = parseParams(j, CodeLens.fromJson);
     final result = await handler(params, c);
@@ -849,7 +878,7 @@ extension type ServerCodeLensHandlers(LspConnection _c) {
 extension type ServerDocumentLinkHandlers(LspConnection _c) {
   /// Registers handler for `documentLink/resolve`.
   void onResolve(
-    Future<DocumentLink> Function(DocumentLink params, LspRequest context)
+    FutureOr<DocumentLink> Function(DocumentLink params, LspRequest context)
     handler,
   ) => _c.registerRequestHandler(.documentLinkResolve, (j, c) async {
     final params = parseParams(j, DocumentLink.fromJson);
@@ -862,7 +891,7 @@ extension type ServerDocumentLinkHandlers(LspConnection _c) {
 extension type ServerWindowHandlers(LspConnection _c) {
   /// Registers handler for `window/workDoneProgress/cancel`.
   void Function() onWorkDoneProgressCancel(
-    Future<void> Function(
+    FutureOr<void> Function(
       WorkDoneProgressCancelParams params,
       LspRequest context,
     )
@@ -877,7 +906,7 @@ extension type ServerWindowHandlers(LspConnection _c) {
 extension type ServerNotebookDocumentHandlers(LspConnection _c) {
   /// Registers handler for `notebookDocument/didOpen`.
   void Function() onDidOpen(
-    Future<void> Function(
+    FutureOr<void> Function(
       DidOpenNotebookDocumentParams params,
       LspRequest context,
     )
@@ -889,7 +918,7 @@ extension type ServerNotebookDocumentHandlers(LspConnection _c) {
 
   /// Registers handler for `notebookDocument/didChange`.
   void Function() onDidChange(
-    Future<void> Function(
+    FutureOr<void> Function(
       DidChangeNotebookDocumentParams params,
       LspRequest context,
     )
@@ -901,7 +930,7 @@ extension type ServerNotebookDocumentHandlers(LspConnection _c) {
 
   /// Registers handler for `notebookDocument/didSave`.
   void Function() onDidSave(
-    Future<void> Function(
+    FutureOr<void> Function(
       DidSaveNotebookDocumentParams params,
       LspRequest context,
     )
@@ -913,7 +942,7 @@ extension type ServerNotebookDocumentHandlers(LspConnection _c) {
 
   /// Registers handler for `notebookDocument/didClose`.
   void Function() onDidClose(
-    Future<void> Function(
+    FutureOr<void> Function(
       DidCloseNotebookDocumentParams params,
       LspRequest context,
     )
@@ -943,10 +972,10 @@ extension type ServerWorkspaceSender(LspConnection _c) {
     );
     return raw == null
         ? null
-        : (raw as List)
-              .cast<Map<String, dynamic>>()
-              .map(WorkspaceFolder.fromJson)
-              .toList();
+        : [
+            for (final e in raw as List)
+              WorkspaceFolder.fromJson(e as Map<String, dynamic>),
+          ];
   }
 
   /// Sends the `workspace/configuration` request to the client.
@@ -965,7 +994,7 @@ extension type ServerWorkspaceSender(LspConnection _c) {
       token: token,
       timeout: timeout,
     );
-    return (raw as List).map((e) => LSPAny.fromJson(e as Object?)).toList();
+    return [for (final e in raw as List) LSPAny.fromJson(e as Object?)];
   }
 
   /// Sends the `workspace/foldingRange/refresh` request to the client.

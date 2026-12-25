@@ -9,14 +9,22 @@ final class CapabilitiesInferer {
   const CapabilitiesInferer();
 
   /// Infers [ServerCapabilities] based on [registeredMethods].
+  ///
+  /// When [workspaceDiagnostics] or [completionResolveProvider] are omitted
+  /// (`null`), they are auto-detected from whether `workspace/diagnostic` or
+  /// `completionItem/resolve` handlers are registered.
   ServerCapabilities infer(
     Iterable<LSPMethod> registeredMethods, {
     List<String> completionTriggerCharacters = const ['.', ':', ' '],
     bool interFileDependencies = true,
-    bool workspaceDiagnostics = false,
+    bool? workspaceDiagnostics,
     TextDocumentSyncKind syncKind = .full,
-    bool completionResolveProvider = false,
+    bool? completionResolveProvider,
     SemanticTokensLegend? semanticTokensLegend,
+    List<CodeActionKind>? codeActionKinds = const [],
+    List<String>? executeCommands,
+    DocumentOnTypeFormattingOptions? onTypeFormattingOptions,
+    String fileOperationGlob = '**/*',
   }) {
     final methods = registeredMethods is Set<LSPMethod>
         ? registeredMethods
@@ -29,10 +37,19 @@ final class CapabilitiesInferer {
       (m) => m.value.startsWith('workspace/'),
     );
 
+    final didCreate = allowNotif(.didCreateFiles);
+    final willCreate = allow(.willCreateFiles);
+    final didRename = allowNotif(.didRenameFiles);
+    final willRename = allow(.willRenameFiles);
+    final didDelete = allowNotif(.didDeleteFiles);
+    final willDelete = allow(.willDeleteFiles);
     final hasFileOps =
-        allowNotif(.didCreateFiles) ||
-        allowNotif(.didRenameFiles) ||
-        allowNotif(.didDeleteFiles);
+        didCreate ||
+        willCreate ||
+        didRename ||
+        willRename ||
+        didDelete ||
+        willDelete;
 
     final hasSemanticTokens =
         semanticTokensLegend != null &&
@@ -46,10 +63,19 @@ final class CapabilitiesInferer {
         allowNotif(.notebookDocumentDidSave) ||
         allowNotif(.notebookDocumentDidClose);
 
+    final hasDiagnostics =
+        allow(.textDocumentDiagnostic) || allow(.workspaceDiagnostic);
+
     return ServerCapabilities(
       positionEncoding: .utf16,
       textDocumentSync: .textDocumentSyncOptions(
-        .new(openClose: true, change: syncKind),
+        .new(
+          openClose: true,
+          change: syncKind,
+          willSave: allowNotif(.willSave) ? true : null,
+          willSaveWaitUntil: allow(.willSaveWaitUntil) ? true : null,
+          save: allowNotif(.textDocumentDidSave) ? const .bool(true) : null,
+        ),
       ),
       notebookDocumentSync: hasNotebookSync
           ? .notebookDocumentSyncOptions(
@@ -60,7 +86,8 @@ final class CapabilitiesInferer {
       completionProvider: allow(.completion)
           ? .new(
               triggerCharacters: completionTriggerCharacters,
-              resolveProvider: completionResolveProvider,
+              resolveProvider:
+                  completionResolveProvider ?? allow(.completionItemResolve),
             )
           : null,
       signatureHelpProvider: allow(.signatureHelp) ? const .new() : null,
@@ -74,17 +101,40 @@ final class CapabilitiesInferer {
           : null,
       documentSymbolProvider: allow(.documentSymbol) ? const .bool(true) : null,
       codeActionProvider: allow(.codeAction)
-          ? .codeActionOptions(const .new(codeActionKinds: []))
+          ? .codeActionOptions(
+              .new(
+                codeActionKinds: codeActionKinds,
+                resolveProvider: allow(.codeActionResolve) ? true : null,
+              ),
+            )
           : null,
-      codeLensProvider: allow(.codeLens) ? const .new() : null,
-      documentLinkProvider: allow(.documentLink) ? const .new() : null,
+      codeLensProvider: allow(.codeLens)
+          ? .new(resolveProvider: allow(.codeLensResolve) ? true : null)
+          : null,
+      documentLinkProvider: allow(.documentLink)
+          ? .new(resolveProvider: allow(.documentLinkResolve) ? true : null)
+          : null,
       colorProvider: allow(.documentColor) ? const .bool(true) : null,
-      workspaceSymbolProvider: allow(.symbol) ? const .bool(true) : null,
+      workspaceSymbolProvider: allow(.symbol)
+          ? (allow(.workspaceSymbolResolve)
+                ? .workspaceSymbolOptions(const .new(resolveProvider: true))
+                : const .bool(true))
+          : null,
       documentFormattingProvider: allow(.formatting) ? const .bool(true) : null,
       documentRangeFormattingProvider: allow(.rangeFormatting)
           ? const .bool(true)
           : null,
-      renameProvider: allow(.rename) ? const .bool(true) : null,
+      documentOnTypeFormattingProvider: allow(.onTypeFormatting)
+          ? onTypeFormattingOptions
+          : null,
+      executeCommandProvider: allow(.executeCommand)
+          ? .new(commands: executeCommands ?? const [])
+          : null,
+      renameProvider: allow(.rename)
+          ? (allow(.prepareRename)
+                ? .renameOptions(const .new(prepareProvider: true))
+                : const .bool(true))
+          : null,
       foldingRangeProvider: allow(.foldingRange) ? const .bool(true) : null,
       selectionRangeProvider: allow(.selectionRange) ? const .bool(true) : null,
       callHierarchyProvider: allow(.prepareCallHierarchy)
@@ -98,7 +148,11 @@ final class CapabilitiesInferer {
           ? const .bool(true)
           : null,
       inlineValueProvider: allow(.inlineValue) ? const .bool(true) : null,
-      inlayHintProvider: allow(.inlayHint) ? const .bool(true) : null,
+      inlayHintProvider: allow(.inlayHint)
+          ? (allow(.inlayHintResolve)
+                ? .inlayHintOptions(const .new(resolveProvider: true))
+                : const .bool(true))
+          : null,
       inlineCompletionProvider: allow(.inlineCompletion)
           ? const .bool(true)
           : null,
@@ -115,11 +169,12 @@ final class CapabilitiesInferer {
               ),
             )
           : null,
-      diagnosticProvider: allow(.textDocumentDiagnostic)
+      diagnosticProvider: hasDiagnostics
           ? .diagnosticOptions(
               .new(
                 interFileDependencies: interFileDependencies,
-                workspaceDiagnostics: workspaceDiagnostics,
+                workspaceDiagnostics:
+                    workspaceDiagnostics ?? allow(.workspaceDiagnostic),
               ),
             )
           : null,
@@ -128,9 +183,24 @@ final class CapabilitiesInferer {
               workspaceFolders: const .new(supported: true),
               fileOperations: hasFileOps
                   ? .new(
-                      didCreate: _fileOpRegistration('**/*'),
-                      didRename: _fileOpRegistration('**/*'),
-                      didDelete: _fileOpRegistration('**/*'),
+                      didCreate: didCreate
+                          ? _fileOpRegistration(fileOperationGlob)
+                          : null,
+                      willCreate: willCreate
+                          ? _fileOpRegistration(fileOperationGlob)
+                          : null,
+                      didRename: didRename
+                          ? _fileOpRegistration(fileOperationGlob)
+                          : null,
+                      willRename: willRename
+                          ? _fileOpRegistration(fileOperationGlob)
+                          : null,
+                      didDelete: didDelete
+                          ? _fileOpRegistration(fileOperationGlob)
+                          : null,
+                      willDelete: willDelete
+                          ? _fileOpRegistration(fileOperationGlob)
+                          : null,
                     )
                   : null,
             )
@@ -154,10 +224,14 @@ extension LspServerCapabilities on LspServer {
   ServerCapabilities inferCapabilities({
     List<String> completionTriggerCharacters = const ['.', ':', ' '],
     bool interFileDependencies = true,
-    bool workspaceDiagnostics = false,
+    bool? workspaceDiagnostics,
     TextDocumentSyncKind syncKind = .full,
-    bool completionResolveProvider = false,
+    bool? completionResolveProvider,
     SemanticTokensLegend? semanticTokensLegend,
+    List<CodeActionKind>? codeActionKinds = const [],
+    List<String>? executeCommands,
+    DocumentOnTypeFormattingOptions? onTypeFormattingOptions,
+    String fileOperationGlob = '**/*',
   }) => const CapabilitiesInferer().infer(
     connection.registeredMethods,
     completionTriggerCharacters: completionTriggerCharacters,
@@ -166,5 +240,9 @@ extension LspServerCapabilities on LspServer {
     syncKind: syncKind,
     completionResolveProvider: completionResolveProvider,
     semanticTokensLegend: semanticTokensLegend,
+    codeActionKinds: codeActionKinds,
+    executeCommands: executeCommands,
+    onTypeFormattingOptions: onTypeFormattingOptions,
+    fileOperationGlob: fileOperationGlob,
   );
 }

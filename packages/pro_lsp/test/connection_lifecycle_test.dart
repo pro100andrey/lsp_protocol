@@ -18,7 +18,7 @@ void main() {
         h.connection.registerRequestHandler(RequestMethod.hover, (
           params,
           context,
-        ) async {
+        ) {
           handlerCalled = true;
           return null;
         });
@@ -35,7 +35,7 @@ void main() {
       test('allows initialize and transitions state', () async {
         h.connection.registerRequestHandler(
           RequestMethod.hover,
-          (params, context) async => <String, dynamic>{
+          (params, context) => <String, dynamic>{
             'contents': 'Hover result',
           },
         );
@@ -55,11 +55,11 @@ void main() {
         h.connection
           ..registerRequestHandler(
             RequestMethod.shutdown,
-            (params, context) async => null,
+            (params, context) => null,
           )
           ..registerRequestHandler(
             RequestMethod.hover,
-            (params, context) async => null,
+            (params, context) => null,
           );
 
         await h.initialize();
@@ -79,7 +79,7 @@ void main() {
           // provides that), so register one to exercise the exit transition.
           h.connection.registerNotificationHandler(
             NotificationMethod.exit,
-            (params, context) async {},
+            (params, context) {},
           );
 
           await h.initialize();
@@ -125,7 +125,7 @@ void main() {
       test('a successful request response carries the result', () async {
         h.connection.registerRequestHandler(
           RequestMethod.hover,
-          (params, context) async => <String, dynamic>{'contents': 'ok'},
+          (params, context) => <String, dynamic>{'contents': 'ok'},
         );
         await h.initialize();
 
@@ -205,7 +205,7 @@ void main() {
           )
           ..registerRequestHandler(
             RequestMethod.hover,
-            (params, context) async => <String, dynamic>{
+            (params, context) => <String, dynamic>{
               'contents': 'Original',
             },
           );

@@ -25,7 +25,7 @@ void main() {
       final (:server, :client) = await connect(
         configureServer: (server) {
           server.textDocument.onImplementation(
-            (params, context) async => ImplementationResult.definition(
+            (params, context) => ImplementationResult.definition(
               Definition.location(
                 const Location(uri: 'file:///b.dart', range: range),
               ),
@@ -45,7 +45,7 @@ void main() {
       final (:server, :client) = await connect(
         configureServer: (server) {
           server.textDocument.onTypeDefinition(
-            (params, context) async => TypeDefinitionResult.definition(
+            (params, context) => TypeDefinitionResult.definition(
               Definition.location(
                 const Location(uri: 'file:///b.dart', range: range),
               ),
@@ -65,7 +65,7 @@ void main() {
       final (:server, :client) = await connect(
         configureServer: (server) {
           server.textDocument.onDeclaration(
-            (params, context) async => DeclarationResult.declaration(
+            (params, context) => DeclarationResult.declaration(
               Declaration.location(
                 const Location(uri: 'file:///b.dart', range: range),
               ),
@@ -85,7 +85,7 @@ void main() {
       final (:server, :client) = await connect(
         configureServer: (server) {
           server.textDocument.onReferences(
-            (params, context) async => const [
+            (params, context) => const [
               Location(uri: 'file:///b.dart', range: range),
             ],
           );
@@ -107,8 +107,7 @@ void main() {
       final (:server, :client) = await connect(
         configureServer: (server) {
           server.textDocument.onSemanticTokensFull(
-            (params, context) async =>
-                const SemanticTokens(data: [0, 0, 3, 1, 0]),
+            (params, context) => const SemanticTokens(data: [0, 0, 3, 1, 0]),
           );
         },
       );
@@ -124,10 +123,9 @@ void main() {
       final (:server, :client) = await connect(
         configureServer: (server) {
           server.textDocument.onSemanticTokensFullDelta(
-            (params, context) async =>
-                SemanticTokensFullDeltaResult.semanticTokens(
-                  const SemanticTokens(data: [0, 0, 3, 1, 0]),
-                ),
+            (params, context) => SemanticTokensFullDeltaResult.semanticTokens(
+              const SemanticTokens(data: [0, 0, 3, 1, 0]),
+            ),
           );
         },
       );
@@ -146,8 +144,7 @@ void main() {
       final (:server, :client) = await connect(
         configureServer: (server) {
           server.textDocument.onSemanticTokensRange(
-            (params, context) async =>
-                const SemanticTokens(data: [0, 0, 3, 1, 0]),
+            (params, context) => const SemanticTokens(data: [0, 0, 3, 1, 0]),
           );
         },
       );
@@ -163,8 +160,7 @@ void main() {
       final (:server, :client) = await connect(
         configureServer: (server) {
           server.textDocument.onLinkedEditingRange(
-            (params, context) async =>
-                const LinkedEditingRanges(ranges: [range]),
+            (params, context) => const LinkedEditingRanges(ranges: [range]),
           );
         },
       );
@@ -180,7 +176,7 @@ void main() {
       final (:server, :client) = await connect(
         configureServer: (server) {
           server.textDocument.onDiagnostic(
-            (params, context) async =>
+            (params, context) =>
                 DocumentDiagnosticReport.relatedFullDocumentDiagnosticReport(
                   const RelatedFullDocumentDiagnosticReport(items: []),
                 ),
@@ -199,7 +195,7 @@ void main() {
       final (:server, :client) = await connect(
         configureServer: (server) {
           server.textDocument.onInlineCompletion(
-            (params, context) async =>
+            (params, context) =>
                 InlineCompletionResult.inlineCompletionItemList(
                   const [
                     InlineCompletionItem(
@@ -228,7 +224,7 @@ void main() {
       final (:server, :client) = await connect(
         configureServer: (server) {
           server.textDocument.onSignatureHelp(
-            (params, context) async => const SignatureHelp(
+            (params, context) => const SignatureHelp(
               signatures: [SignatureInformation(label: 'f()')],
             ),
           );
@@ -246,7 +242,7 @@ void main() {
       final (:server, :client) = await connect(
         configureServer: (server) {
           server.textDocument.onDocumentSymbol(
-            (params, context) async => DocumentSymbolResult.documentSymbolList(
+            (params, context) => DocumentSymbolResult.documentSymbolList(
               const [
                 DocumentSymbol(
                   name: 'C',
@@ -271,7 +267,7 @@ void main() {
       final (:server, :client) = await connect(
         configureServer: (server) {
           server.textDocument.onPrepareRename(
-            (params, context) async => PrepareRenameResult.range(range),
+            (params, context) => PrepareRenameResult.range(range),
           );
         },
       );
@@ -287,7 +283,7 @@ void main() {
       final (:server, :client) = await connect(
         configureServer: (server) {
           server.textDocument.onRename(
-            (params, context) async => const WorkspaceEdit(
+            (params, context) => const WorkspaceEdit(
               changes: {
                 'file:///a.dart': [edit],
               },
@@ -311,7 +307,7 @@ void main() {
       final (:server, :client) = await connect(
         configureServer: (server) {
           server.textDocument.onFoldingRange(
-            (params, context) async => const [
+            (params, context) => const [
               FoldingRange(startLine: 0, endLine: 10),
             ],
           );
@@ -329,7 +325,7 @@ void main() {
       final (:server, :client) = await connect(
         configureServer: (server) {
           server.textDocument.onDocumentHighlight(
-            (params, context) async => const [
+            (params, context) => const [
               DocumentHighlight(
                 range: range,
                 kind: DocumentHighlightKind.read,
@@ -350,7 +346,7 @@ void main() {
       final (:server, :client) = await connect(
         configureServer: (server) {
           server.textDocument.onDocumentColor(
-            (params, context) async => const [
+            (params, context) => const [
               ColorInformation(
                 range: range,
                 color: Color(red: 1, green: 0, blue: 0, alpha: 1),
@@ -371,7 +367,7 @@ void main() {
       final (:server, :client) = await connect(
         configureServer: (server) {
           server.textDocument.onColorPresentation(
-            (params, context) async => const [ColorPresentation(label: '#f00')],
+            (params, context) => const [ColorPresentation(label: '#f00')],
           );
         },
       );
@@ -391,7 +387,11 @@ void main() {
       final (:server, :client) = await connect(
         configureServer: (server) {
           server.textDocument.onCodeAction(
-            (params, context) async => const [CodeAction(title: 'Fix it')],
+            (params, context) => [
+              CodeActionResultItem.codeAction(
+                const CodeAction(title: 'Fix it'),
+              ),
+            ],
           );
         },
       );
@@ -404,15 +404,14 @@ void main() {
         ),
       );
 
-      final action = CodeAction.fromJson(r![0] as Map<String, dynamic>);
-      expect(action.title, 'Fix it');
+      expect(r!.single.asCodeAction!.title, 'Fix it');
     });
 
     test('codeLens round-trips lenses', () async {
       final (:server, :client) = await connect(
         configureServer: (server) {
           server.textDocument.onCodeLens(
-            (params, context) async => const [CodeLens(range: range)],
+            (params, context) => const [CodeLens(range: range)],
           );
         },
       );
@@ -428,7 +427,7 @@ void main() {
       final (:server, :client) = await connect(
         configureServer: (server) {
           server.textDocument.onDocumentLink(
-            (params, context) async => const [
+            (params, context) => const [
               DocumentLink(range: range, target: 'https://x'),
             ],
           );
@@ -446,7 +445,7 @@ void main() {
       final (:server, :client) = await connect(
         configureServer: (server) {
           server.textDocument.onFormatting(
-            (params, context) async => const [edit],
+            (params, context) => const [edit],
           );
         },
       );
@@ -462,7 +461,7 @@ void main() {
       final (:server, :client) = await connect(
         configureServer: (server) {
           server.textDocument.onRangeFormatting(
-            (params, context) async => const [edit],
+            (params, context) => const [edit],
           );
         },
       );
@@ -482,7 +481,7 @@ void main() {
       final (:server, :client) = await connect(
         configureServer: (server) {
           server.textDocument.onOnTypeFormatting(
-            (params, context) async => const [edit],
+            (params, context) => const [edit],
           );
         },
       );
@@ -503,7 +502,7 @@ void main() {
       final (:server, :client) = await connect(
         configureServer: (server) {
           server.textDocument.onSelectionRange(
-            (params, context) async => const [SelectionRange(range: range)],
+            (params, context) => const [SelectionRange(range: range)],
           );
         },
       );
@@ -522,7 +521,7 @@ void main() {
       final (:server, :client) = await connect(
         configureServer: (server) {
           server.textDocument.onInlayHint(
-            (params, context) async => const [
+            (params, context) => const [
               InlayHint(
                 position: position,
                 label: InlayHintLabel.string('x'),
@@ -543,7 +542,7 @@ void main() {
       final (:server, :client) = await connect(
         configureServer: (server) {
           server.textDocument.onPrepareCallHierarchy(
-            (params, context) async => const [
+            (params, context) => const [
               CallHierarchyItem(
                 name: 'f',
                 kind: SymbolKind.function,
@@ -570,7 +569,7 @@ void main() {
       final (:server, :client) = await connect(
         configureServer: (server) {
           server.textDocument.onPrepareTypeHierarchy(
-            (params, context) async => const [
+            (params, context) => const [
               TypeHierarchyItem(
                 name: 'C',
                 kind: SymbolKind.class$,
@@ -597,7 +596,7 @@ void main() {
       final (:server, :client) = await connect(
         configureServer: (server) {
           server.textDocument.onMoniker(
-            (params, context) async => const [
+            (params, context) => const [
               Moniker(
                 scheme: 'dart',
                 identifier: 'x',
@@ -620,7 +619,7 @@ void main() {
       final (:server, :client) = await connect(
         configureServer: (server) {
           server.textDocument.onCompletion(
-            (params, context) async => CompletionResult.completionList(
+            (params, context) => CompletionResult.completionList(
               const CompletionList(
                 isIncomplete: false,
                 items: [CompletionItem(label: 'print')],
@@ -641,7 +640,7 @@ void main() {
       final (:server, :client) = await connect(
         configureServer: (server) {
           server.textDocument.onRangesFormatting(
-            (params, context) async => const [edit],
+            (params, context) => const [edit],
           );
         },
       );
@@ -661,7 +660,7 @@ void main() {
       final (:server, :client) = await connect(
         configureServer: (server) {
           server.textDocument.onInlineValue(
-            (params, context) async => [
+            (params, context) => [
               InlineValue.text(const InlineValueText(range: range, text: '42')),
             ],
           );
@@ -683,7 +682,7 @@ void main() {
       final (:server, :client) = await connect(
         configureServer: (server) {
           server.textDocument.onWillSaveWaitUntil(
-            (params, context) async => const [edit],
+            (params, context) => const [edit],
           );
         },
       );

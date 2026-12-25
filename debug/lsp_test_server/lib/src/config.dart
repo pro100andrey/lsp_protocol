@@ -41,7 +41,7 @@ final class LspConfigurationManager extends ServerBoundFeature {
     _registration = server.workspace.onDidChangeConfiguration((
       params,
       context,
-    ) async {
+    ) {
       // Configuration changed on the client: invalidate cache, clear cooldowns,
       // in-flight requests, and notify listeners
       _cacheEpoch++;

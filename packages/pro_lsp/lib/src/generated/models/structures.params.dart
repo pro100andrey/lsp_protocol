@@ -455,12 +455,12 @@ abstract class SemanticTokensRegistrationOptions
     /// document.
     ///
     /// Type: `bool` | `Object`
-    SemanticTokensRegistrationOptionsRange? range,
+    SemanticTokensOptionsRange? range,
 
     /// Server supports providing semantic tokens for a full document.
     ///
-    /// Type: `bool` | `Object`
-    SemanticTokensRegistrationOptionsFull? full,
+    /// Type: `bool` | `({bool? delta})`
+    SemanticTokensOptionsFull? full,
 
     /// The id used to register the request. The id can be used to deregister
     /// the request again. See also Registration#id.
@@ -2280,7 +2280,7 @@ abstract class SemanticTokensOptions with _$SemanticTokensOptions {
 
     /// Server supports providing semantic tokens for a full document.
     ///
-    /// Type: `bool` | `Object`
+    /// Type: `bool` | `({bool? delta})`
     SemanticTokensOptionsFull? full,
   }) = _SemanticTokensOptions;
 
@@ -2794,7 +2794,7 @@ abstract class NotebookDocumentSyncRegistrationOptions
     with _$NotebookDocumentSyncRegistrationOptions {
   const factory NotebookDocumentSyncRegistrationOptions({
     /// The notebooks to be synced
-    required List<NotebookDocumentSyncRegistrationOptionsNotebookSelectorItem>
+    required List<NotebookDocumentSyncOptionsNotebookSelectorItem>
     notebookSelector,
 
     /// Whether save notification should be forwarded to the server. Will only

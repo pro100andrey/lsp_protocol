@@ -1264,7 +1264,11 @@ abstract class SemanticTokensClientCapabilities
     /// `request.range` are both set to true but the server only provides a
     /// range provider the client might not render a minimap correctly or might
     /// even decide to not show any semantic tokens at all.
-    required ({Object? range, Object? full}) requests,
+    required ({
+      SemanticTokensClientCapabilitiesRequestsRange? range,
+      SemanticTokensClientCapabilitiesRequestsFull? full,
+    })
+    requests,
 
     /// The token types that the client supports.
     required List<String> tokenTypes,

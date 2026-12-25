@@ -466,7 +466,11 @@ abstract class InlayHint with _$InlayHint {
 abstract class DocumentDiagnosticReportPartialResult
     with _$DocumentDiagnosticReportPartialResult {
   const factory DocumentDiagnosticReportPartialResult({
-    required Map<String, Object> relatedDocuments,
+    required Map<
+      String,
+      DocumentDiagnosticReportPartialResultRelatedDocumentsValue
+    >
+    relatedDocuments,
   }) = _DocumentDiagnosticReportPartialResult;
 
   factory DocumentDiagnosticReportPartialResult.fromJson(
@@ -780,7 +784,7 @@ abstract class CompletionList with _$CompletionList {
     /// support for this via the `completionList.itemDefaults` capability.
     ({
       List<String>? commitCharacters,
-      Object? editRange,
+      CompletionListItemDefaultsEditRange? editRange,
       InsertTextFormat? insertTextFormat,
       InsertTextMode? insertTextMode,
       LSPAny? data,
@@ -1046,7 +1050,7 @@ abstract class WorkspaceSymbol with _$WorkspaceSymbol {
     ///
     /// See SymbolInformation#location for more details.
     ///
-    /// Type: `Location` | `Object`
+    /// Type: `Location` | `({String uri})`
     required WorkspaceSymbolLocation location,
 
     /// Tags for this symbol.
@@ -1748,7 +1752,8 @@ abstract class RelatedFullDocumentDiagnosticReport
     /// a file B which A depends on. An example of such a language is C/C++
     /// where marco definitions in a file a.cpp and result in errors in a header
     /// file b.hpp.
-    Map<String, Object>? relatedDocuments,
+    Map<String, RelatedFullDocumentDiagnosticReportRelatedDocumentsValue>?
+    relatedDocuments,
   }) = _RelatedFullDocumentDiagnosticReport;
 
   factory RelatedFullDocumentDiagnosticReport.fromJson(
@@ -1776,7 +1781,8 @@ abstract class RelatedUnchangedDocumentDiagnosticReport
     /// a file B which A depends on. An example of such a language is C/C++
     /// where marco definitions in a file a.cpp and result in errors in a header
     /// file b.hpp.
-    Map<String, Object>? relatedDocuments,
+    Map<String, RelatedUnchangedDocumentDiagnosticReportRelatedDocumentsValue>?
+    relatedDocuments,
   }) = _RelatedUnchangedDocumentDiagnosticReport;
 
   factory RelatedUnchangedDocumentDiagnosticReport.fromJson(
@@ -1935,7 +1941,13 @@ abstract class NotebookDocumentChangeEvent with _$NotebookDocumentChangeEvent {
       })?
       structure,
       List<NotebookCell>? data,
-      List<Object>? textContent,
+      List<
+        ({
+          VersionedTextDocumentIdentifier document,
+          List<TextDocumentContentChangeEvent> changes,
+        })
+      >?
+      textContent,
     })?
     cells,
   }) = _NotebookDocumentChangeEvent;

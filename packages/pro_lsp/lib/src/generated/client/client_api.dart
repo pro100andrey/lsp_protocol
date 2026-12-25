@@ -67,15 +67,15 @@ extension type ClientToServerProxy(LspConnection _c) {
 extension type ClientWorkspaceHandlers(LspConnection _c) {
   /// Registers handler for `workspace/workspaceFolders`.
   void onWorkspaceFolders(
-    Future<List<WorkspaceFolder>?> Function(LspRequest context) handler,
+    FutureOr<List<WorkspaceFolder>?> Function(LspRequest context) handler,
   ) => _c.registerRequestHandler(.workspaceFolders, (j, c) async {
     final result = await handler(c);
-    return result?.map((e) => e.toJson()).toList();
+    return result == null ? null : [for (final e in result) e.toJson()];
   });
 
   /// Registers handler for `workspace/configuration`.
   void onConfiguration(
-    Future<List<LSPAny>> Function(
+    FutureOr<List<LSPAny>> Function(
       ConfigurationParams params,
       LspRequest context,
     )
@@ -83,12 +83,12 @@ extension type ClientWorkspaceHandlers(LspConnection _c) {
   ) => _c.registerRequestHandler(.configuration, (j, c) async {
     final params = parseParams(j, ConfigurationParams.fromJson);
     final result = await handler(params, c);
-    return result.map((e) => e.toJson()).toList();
+    return [for (final e in result) e.toJson()];
   });
 
   /// Registers handler for `workspace/foldingRange/refresh`.
   void onFoldingRangeRefresh(
-    Future<void> Function(LspRequest context) handler,
+    FutureOr<void> Function(LspRequest context) handler,
   ) => _c.registerRequestHandler(.foldingRangeRefresh, (j, c) async {
     await handler(c);
     return null;
@@ -96,7 +96,7 @@ extension type ClientWorkspaceHandlers(LspConnection _c) {
 
   /// Registers handler for `workspace/semanticTokens/refresh`.
   void onSemanticTokensRefresh(
-    Future<void> Function(LspRequest context) handler,
+    FutureOr<void> Function(LspRequest context) handler,
   ) => _c.registerRequestHandler(.semanticTokensRefresh, (j, c) async {
     await handler(c);
     return null;
@@ -104,28 +104,30 @@ extension type ClientWorkspaceHandlers(LspConnection _c) {
 
   /// Registers handler for `workspace/inlineValue/refresh`.
   void onInlineValueRefresh(
-    Future<void> Function(LspRequest context) handler,
+    FutureOr<void> Function(LspRequest context) handler,
   ) => _c.registerRequestHandler(.inlineValueRefresh, (j, c) async {
     await handler(c);
     return null;
   });
 
   /// Registers handler for `workspace/inlayHint/refresh`.
-  void onInlayHintRefresh(Future<void> Function(LspRequest context) handler) =>
-      _c.registerRequestHandler(.inlayHintRefresh, (j, c) async {
-        await handler(c);
-        return null;
-      });
+  void onInlayHintRefresh(
+    FutureOr<void> Function(LspRequest context) handler,
+  ) => _c.registerRequestHandler(.inlayHintRefresh, (j, c) async {
+    await handler(c);
+    return null;
+  });
 
   /// Registers handler for `workspace/diagnostic/refresh`.
-  void onDiagnosticRefresh(Future<void> Function(LspRequest context) handler) =>
-      _c.registerRequestHandler(.diagnosticRefresh, (j, c) async {
-        await handler(c);
-        return null;
-      });
+  void onDiagnosticRefresh(
+    FutureOr<void> Function(LspRequest context) handler,
+  ) => _c.registerRequestHandler(.diagnosticRefresh, (j, c) async {
+    await handler(c);
+    return null;
+  });
 
   /// Registers handler for `workspace/codeLens/refresh`.
-  void onCodeLensRefresh(Future<void> Function(LspRequest context) handler) =>
+  void onCodeLensRefresh(FutureOr<void> Function(LspRequest context) handler) =>
       _c.registerRequestHandler(.codeLensRefresh, (j, c) async {
         await handler(c);
         return null;
@@ -133,7 +135,7 @@ extension type ClientWorkspaceHandlers(LspConnection _c) {
 
   /// Registers handler for `workspace/applyEdit`.
   void onApplyEdit(
-    Future<ApplyWorkspaceEditResult> Function(
+    FutureOr<ApplyWorkspaceEditResult> Function(
       ApplyWorkspaceEditParams params,
       LspRequest context,
     )
@@ -149,7 +151,7 @@ extension type ClientWorkspaceHandlers(LspConnection _c) {
 extension type ClientWindowHandlers(LspConnection _c) {
   /// Registers handler for `window/workDoneProgress/create`.
   void onWorkDoneProgressCreate(
-    Future<void> Function(
+    FutureOr<void> Function(
       WorkDoneProgressCreateParams params,
       LspRequest context,
     )
@@ -162,7 +164,7 @@ extension type ClientWindowHandlers(LspConnection _c) {
 
   /// Registers handler for `window/showDocument`.
   void onShowDocument(
-    Future<ShowDocumentResult> Function(
+    FutureOr<ShowDocumentResult> Function(
       ShowDocumentParams params,
       LspRequest context,
     )
@@ -175,7 +177,7 @@ extension type ClientWindowHandlers(LspConnection _c) {
 
   /// Registers handler for `window/showMessageRequest`.
   void onShowMessageRequest(
-    Future<MessageActionItem?> Function(
+    FutureOr<MessageActionItem?> Function(
       ShowMessageRequestParams params,
       LspRequest context,
     )
@@ -188,7 +190,8 @@ extension type ClientWindowHandlers(LspConnection _c) {
 
   /// Registers handler for `window/showMessage`.
   void Function() onShowMessage(
-    Future<void> Function(ShowMessageParams params, LspRequest context) handler,
+    FutureOr<void> Function(ShowMessageParams params, LspRequest context)
+    handler,
   ) => _c.registerNotificationHandler(.showMessage, (j, c) async {
     final params = parseParams(j, ShowMessageParams.fromJson);
     await handler(params, c);
@@ -196,7 +199,8 @@ extension type ClientWindowHandlers(LspConnection _c) {
 
   /// Registers handler for `window/logMessage`.
   void Function() onLogMessage(
-    Future<void> Function(LogMessageParams params, LspRequest context) handler,
+    FutureOr<void> Function(LogMessageParams params, LspRequest context)
+    handler,
   ) => _c.registerNotificationHandler(.logMessage, (j, c) async {
     final params = parseParams(j, LogMessageParams.fromJson);
     await handler(params, c);
@@ -207,7 +211,7 @@ extension type ClientWindowHandlers(LspConnection _c) {
 extension type ClientClientHandlers(LspConnection _c) {
   /// Registers handler for `client/registerCapability`.
   void onRegisterCapability(
-    Future<void> Function(RegistrationParams params, LspRequest context)
+    FutureOr<void> Function(RegistrationParams params, LspRequest context)
     handler,
   ) => _c.registerRequestHandler(.registerCapability, (j, c) async {
     final params = parseParams(j, RegistrationParams.fromJson);
@@ -217,7 +221,7 @@ extension type ClientClientHandlers(LspConnection _c) {
 
   /// Registers handler for `client/unregisterCapability`.
   void onUnregisterCapability(
-    Future<void> Function(UnregistrationParams params, LspRequest context)
+    FutureOr<void> Function(UnregistrationParams params, LspRequest context)
     handler,
   ) => _c.registerRequestHandler(.unregisterCapability, (j, c) async {
     final params = parseParams(j, UnregistrationParams.fromJson);
@@ -230,7 +234,7 @@ extension type ClientClientHandlers(LspConnection _c) {
 extension type ClientTelemetryHandlers(LspConnection _c) {
   /// Registers handler for `telemetry/event`.
   void Function() onEvent(
-    Future<void> Function(LSPAny params, LspRequest context) handler,
+    FutureOr<void> Function(LSPAny params, LspRequest context) handler,
   ) => _c.registerNotificationHandler(.event, (j, c) async {
     final params = LSPAny.fromJson(j);
     await handler(params, c);
@@ -241,7 +245,7 @@ extension type ClientTelemetryHandlers(LspConnection _c) {
 extension type ClientTextDocumentHandlers(LspConnection _c) {
   /// Registers handler for `textDocument/publishDiagnostics`.
   void Function() onPublishDiagnostics(
-    Future<void> Function(PublishDiagnosticsParams params, LspRequest context)
+    FutureOr<void> Function(PublishDiagnosticsParams params, LspRequest context)
     handler,
   ) => _c.registerNotificationHandler(.publishDiagnostics, (j, c) async {
     final params = parseParams(j, PublishDiagnosticsParams.fromJson);
@@ -253,7 +257,7 @@ extension type ClientTextDocumentHandlers(LspConnection _c) {
 extension type ClientGeneralHandlers(LspConnection _c) {
   /// Registers handler for `$/logTrace`.
   void Function() onLogTrace(
-    Future<void> Function(LogTraceParams params, LspRequest context) handler,
+    FutureOr<void> Function(LogTraceParams params, LspRequest context) handler,
   ) => _c.registerNotificationHandler(.logTrace, (j, c) async {
     final params = parseParams(j, LogTraceParams.fromJson);
     await handler(params, c);
@@ -261,7 +265,7 @@ extension type ClientGeneralHandlers(LspConnection _c) {
 
   /// Registers handler for `$/cancelRequest`.
   void Function() onCancelRequest(
-    Future<void> Function(CancelParams params, LspRequest context) handler,
+    FutureOr<void> Function(CancelParams params, LspRequest context) handler,
   ) => _c.registerNotificationHandler(.cancelRequest, (j, c) async {
     final params = parseParams(j, CancelParams.fromJson);
     await handler(params, c);
@@ -269,7 +273,7 @@ extension type ClientGeneralHandlers(LspConnection _c) {
 
   /// Registers handler for `$/progress`.
   void Function() onProgress(
-    Future<void> Function(ProgressParams params, LspRequest context) handler,
+    FutureOr<void> Function(ProgressParams params, LspRequest context) handler,
   ) => _c.registerNotificationHandler(.progress, (j, c) async {
     final params = parseParams(j, ProgressParams.fromJson);
     await handler(params, c);
@@ -332,10 +336,10 @@ extension type ClientTextDocumentSender(LspConnection _c) {
       token: token,
       timeout: timeout,
     );
-    return (raw as List)
-        .cast<Map<String, dynamic>>()
-        .map(ColorInformation.fromJson)
-        .toList();
+    return [
+      for (final e in raw as List)
+        ColorInformation.fromJson(e as Map<String, dynamic>),
+    ];
   }
 
   /// Sends the `textDocument/colorPresentation` request to the server.
@@ -354,10 +358,10 @@ extension type ClientTextDocumentSender(LspConnection _c) {
       token: token,
       timeout: timeout,
     );
-    return (raw as List)
-        .cast<Map<String, dynamic>>()
-        .map(ColorPresentation.fromJson)
-        .toList();
+    return [
+      for (final e in raw as List)
+        ColorPresentation.fromJson(e as Map<String, dynamic>),
+    ];
   }
 
   /// Sends the `textDocument/foldingRange` request to the server.
@@ -378,10 +382,10 @@ extension type ClientTextDocumentSender(LspConnection _c) {
     );
     return raw == null
         ? null
-        : (raw as List)
-              .cast<Map<String, dynamic>>()
-              .map(FoldingRange.fromJson)
-              .toList();
+        : [
+            for (final e in raw as List)
+              FoldingRange.fromJson(e as Map<String, dynamic>),
+          ];
   }
 
   /// Sends the `textDocument/declaration` request to the server.
@@ -421,10 +425,10 @@ extension type ClientTextDocumentSender(LspConnection _c) {
     );
     return raw == null
         ? null
-        : (raw as List)
-              .cast<Map<String, dynamic>>()
-              .map(SelectionRange.fromJson)
-              .toList();
+        : [
+            for (final e in raw as List)
+              SelectionRange.fromJson(e as Map<String, dynamic>),
+          ];
   }
 
   /// Sends the `textDocument/prepareCallHierarchy` request to the server.
@@ -445,10 +449,10 @@ extension type ClientTextDocumentSender(LspConnection _c) {
     );
     return raw == null
         ? null
-        : (raw as List)
-              .cast<Map<String, dynamic>>()
-              .map(CallHierarchyItem.fromJson)
-              .toList();
+        : [
+            for (final e in raw as List)
+              CallHierarchyItem.fromJson(e as Map<String, dynamic>),
+          ];
   }
 
   /// Sends the `textDocument/semanticTokens/full` request to the server.
@@ -551,10 +555,10 @@ extension type ClientTextDocumentSender(LspConnection _c) {
     );
     return raw == null
         ? null
-        : (raw as List)
-              .cast<Map<String, dynamic>>()
-              .map(Moniker.fromJson)
-              .toList();
+        : [
+            for (final e in raw as List)
+              Moniker.fromJson(e as Map<String, dynamic>),
+          ];
   }
 
   /// Sends the `textDocument/prepareTypeHierarchy` request to the server.
@@ -575,10 +579,10 @@ extension type ClientTextDocumentSender(LspConnection _c) {
     );
     return raw == null
         ? null
-        : (raw as List)
-              .cast<Map<String, dynamic>>()
-              .map(TypeHierarchyItem.fromJson)
-              .toList();
+        : [
+            for (final e in raw as List)
+              TypeHierarchyItem.fromJson(e as Map<String, dynamic>),
+          ];
   }
 
   /// Sends the `textDocument/inlineValue` request to the server.
@@ -599,7 +603,7 @@ extension type ClientTextDocumentSender(LspConnection _c) {
     );
     return raw == null
         ? null
-        : (raw as List).map((e) => InlineValue.fromJson(e as Object)).toList();
+        : [for (final e in raw as List) InlineValue.fromJson(e as Object)];
   }
 
   /// Sends the `textDocument/inlayHint` request to the server.
@@ -620,10 +624,10 @@ extension type ClientTextDocumentSender(LspConnection _c) {
     );
     return raw == null
         ? null
-        : (raw as List)
-              .cast<Map<String, dynamic>>()
-              .map(InlayHint.fromJson)
-              .toList();
+        : [
+            for (final e in raw as List)
+              InlayHint.fromJson(e as Map<String, dynamic>),
+          ];
   }
 
   /// Sends the `textDocument/diagnostic` request to the server.
@@ -682,10 +686,10 @@ extension type ClientTextDocumentSender(LspConnection _c) {
     );
     return raw == null
         ? null
-        : (raw as List)
-              .cast<Map<String, dynamic>>()
-              .map(TextEdit.fromJson)
-              .toList();
+        : [
+            for (final e in raw as List)
+              TextEdit.fromJson(e as Map<String, dynamic>),
+          ];
   }
 
   /// Sends the `textDocument/completion` request to the server.
@@ -784,10 +788,10 @@ extension type ClientTextDocumentSender(LspConnection _c) {
     );
     return raw == null
         ? null
-        : (raw as List)
-              .cast<Map<String, dynamic>>()
-              .map(Location.fromJson)
-              .toList();
+        : [
+            for (final e in raw as List)
+              Location.fromJson(e as Map<String, dynamic>),
+          ];
   }
 
   /// Sends the `textDocument/documentHighlight` request to the server.
@@ -808,10 +812,10 @@ extension type ClientTextDocumentSender(LspConnection _c) {
     );
     return raw == null
         ? null
-        : (raw as List)
-              .cast<Map<String, dynamic>>()
-              .map(DocumentHighlight.fromJson)
-              .toList();
+        : [
+            for (final e in raw as List)
+              DocumentHighlight.fromJson(e as Map<String, dynamic>),
+          ];
   }
 
   /// Sends the `textDocument/documentSymbol` request to the server.
@@ -838,7 +842,7 @@ extension type ClientTextDocumentSender(LspConnection _c) {
   /// Pass [token] to cancel the request (sends `$/cancelRequest`) or
   /// [timeout] to abort it automatically. Peer error responses are
   /// thrown as [LspException].
-  Future<List<Object>?> codeAction(
+  Future<List<CodeActionResultItem>?> codeAction(
     CodeActionParams params, {
     CancellationToken? token,
     Duration? timeout,
@@ -849,7 +853,12 @@ extension type ClientTextDocumentSender(LspConnection _c) {
       token: token,
       timeout: timeout,
     );
-    return raw == null ? null : (raw as List).cast<Object>().toList();
+    return raw == null
+        ? null
+        : [
+            for (final e in raw as List)
+              CodeActionResultItem.fromJson(e as Object),
+          ];
   }
 
   /// Sends the `textDocument/codeLens` request to the server.
@@ -870,10 +879,10 @@ extension type ClientTextDocumentSender(LspConnection _c) {
     );
     return raw == null
         ? null
-        : (raw as List)
-              .cast<Map<String, dynamic>>()
-              .map(CodeLens.fromJson)
-              .toList();
+        : [
+            for (final e in raw as List)
+              CodeLens.fromJson(e as Map<String, dynamic>),
+          ];
   }
 
   /// Sends the `textDocument/documentLink` request to the server.
@@ -894,10 +903,10 @@ extension type ClientTextDocumentSender(LspConnection _c) {
     );
     return raw == null
         ? null
-        : (raw as List)
-              .cast<Map<String, dynamic>>()
-              .map(DocumentLink.fromJson)
-              .toList();
+        : [
+            for (final e in raw as List)
+              DocumentLink.fromJson(e as Map<String, dynamic>),
+          ];
   }
 
   /// Sends the `textDocument/formatting` request to the server.
@@ -918,10 +927,10 @@ extension type ClientTextDocumentSender(LspConnection _c) {
     );
     return raw == null
         ? null
-        : (raw as List)
-              .cast<Map<String, dynamic>>()
-              .map(TextEdit.fromJson)
-              .toList();
+        : [
+            for (final e in raw as List)
+              TextEdit.fromJson(e as Map<String, dynamic>),
+          ];
   }
 
   /// Sends the `textDocument/rangeFormatting` request to the server.
@@ -942,10 +951,10 @@ extension type ClientTextDocumentSender(LspConnection _c) {
     );
     return raw == null
         ? null
-        : (raw as List)
-              .cast<Map<String, dynamic>>()
-              .map(TextEdit.fromJson)
-              .toList();
+        : [
+            for (final e in raw as List)
+              TextEdit.fromJson(e as Map<String, dynamic>),
+          ];
   }
 
   /// Sends the `textDocument/rangesFormatting` request to the server.
@@ -966,10 +975,10 @@ extension type ClientTextDocumentSender(LspConnection _c) {
     );
     return raw == null
         ? null
-        : (raw as List)
-              .cast<Map<String, dynamic>>()
-              .map(TextEdit.fromJson)
-              .toList();
+        : [
+            for (final e in raw as List)
+              TextEdit.fromJson(e as Map<String, dynamic>),
+          ];
   }
 
   /// Sends the `textDocument/onTypeFormatting` request to the server.
@@ -990,10 +999,10 @@ extension type ClientTextDocumentSender(LspConnection _c) {
     );
     return raw == null
         ? null
-        : (raw as List)
-              .cast<Map<String, dynamic>>()
-              .map(TextEdit.fromJson)
-              .toList();
+        : [
+            for (final e in raw as List)
+              TextEdit.fromJson(e as Map<String, dynamic>),
+          ];
   }
 
   /// Sends the `textDocument/rename` request to the server.
@@ -1077,10 +1086,10 @@ extension type ClientCallHierarchySender(LspConnection _c) {
     );
     return raw == null
         ? null
-        : (raw as List)
-              .cast<Map<String, dynamic>>()
-              .map(CallHierarchyIncomingCall.fromJson)
-              .toList();
+        : [
+            for (final e in raw as List)
+              CallHierarchyIncomingCall.fromJson(e as Map<String, dynamic>),
+          ];
   }
 
   /// Sends the `callHierarchy/outgoingCalls` request to the server.
@@ -1101,10 +1110,10 @@ extension type ClientCallHierarchySender(LspConnection _c) {
     );
     return raw == null
         ? null
-        : (raw as List)
-              .cast<Map<String, dynamic>>()
-              .map(CallHierarchyOutgoingCall.fromJson)
-              .toList();
+        : [
+            for (final e in raw as List)
+              CallHierarchyOutgoingCall.fromJson(e as Map<String, dynamic>),
+          ];
   }
 }
 
@@ -1275,10 +1284,10 @@ extension type ClientTypeHierarchySender(LspConnection _c) {
     );
     return raw == null
         ? null
-        : (raw as List)
-              .cast<Map<String, dynamic>>()
-              .map(TypeHierarchyItem.fromJson)
-              .toList();
+        : [
+            for (final e in raw as List)
+              TypeHierarchyItem.fromJson(e as Map<String, dynamic>),
+          ];
   }
 
   /// Sends the `typeHierarchy/subtypes` request to the server.
@@ -1299,10 +1308,10 @@ extension type ClientTypeHierarchySender(LspConnection _c) {
     );
     return raw == null
         ? null
-        : (raw as List)
-              .cast<Map<String, dynamic>>()
-              .map(TypeHierarchyItem.fromJson)
-              .toList();
+        : [
+            for (final e in raw as List)
+              TypeHierarchyItem.fromJson(e as Map<String, dynamic>),
+          ];
   }
 }
 

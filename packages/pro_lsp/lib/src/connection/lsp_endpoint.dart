@@ -2,7 +2,9 @@ import 'dart:async';
 
 import 'package:stream_channel/stream_channel.dart';
 
+import '../generated/models/methods.dart';
 import '../transport/lsp_byte_stream_channel.dart';
+import 'cancellation_token.dart';
 import 'lsp_connection.dart';
 import 'lsp_state.dart';
 import 'middleware.dart';
@@ -62,6 +64,37 @@ abstract base class LspEndpoint {
   /// Sets the error callback triggered on unhandled exceptions in handlers.
   set onError(void Function(Object error, StackTrace stackTrace)? value) =>
       connection.onError = value;
+
+  /// Registers a handler for a custom (non-spec) request [method].
+  void onCustomRequest(String method, LspRequestHandler handler) =>
+      connection.registerCustomRequestHandler(CustomLspMethod(method), handler);
+
+  /// Registers a multicast handler for a custom (non-spec) notification
+  /// [method]. Returns a callback that unregisters this handler.
+  void Function() onCustomNotification(
+    String method,
+    LspNotificationHandler handler,
+  ) => connection.registerCustomNotificationHandler(
+    CustomLspMethod(method),
+    handler,
+  );
+
+  /// Sends a custom (non-spec) request [method] to the peer.
+  Future<Object?> sendCustomRequest(
+    String method, {
+    Object? params,
+    CancellationToken? token,
+    Duration? timeout,
+  }) => connection.sendCustomRequest(
+    method,
+    params,
+    token: token,
+    timeout: timeout,
+  );
+
+  /// Sends a custom (non-spec) notification [method] to the peer.
+  void sendCustomNotification(String method, [Object? params]) =>
+      connection.sendCustomNotification(method, params);
 
   /// Hook for subclasses to run their own teardown before the transport is
   /// closed. Runs first inside [close]; the default is a no-op.

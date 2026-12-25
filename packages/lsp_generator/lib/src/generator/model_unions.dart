@@ -148,7 +148,7 @@ extension ModelGeneratorUnions on ModelGenerator {
     final mapEntries = <String>[];
     for (final f in fields) {
       final wireExpr = f.type
-          .toWireExpression(refer(f.name), _ctx)
+          .toWireExpression(refer(f.name), _ctx, nullable: f.optional)
           .accept(DartEmitter())
           .toString();
       if (f.optional) {

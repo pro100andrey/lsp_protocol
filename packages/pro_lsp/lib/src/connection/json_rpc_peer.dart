@@ -115,6 +115,15 @@ final class JsonRpcPeer {
     return (id: id, response: completer.future);
   }
 
+  /// Drops a pending outgoing request (e.g. after a local timeout) so its
+  /// [Completer] is released and never leaks.
+  void abandonRequest(Object id) {
+    _pendingRequests.remove(id);
+  }
+
+  /// Number of pending outgoing requests awaiting a peer response.
+  int get pendingOutgoingRequestCount => _pendingRequests.length;
+
   /// Closes the peer and underlying channel sink. Idempotent.
   Future<void> close() => _closeFuture ??= _close();
 

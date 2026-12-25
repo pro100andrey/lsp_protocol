@@ -1,5 +1,8 @@
+import 'package:lsp_generator/src/generator/client_api_generator.dart';
 import 'package:lsp_generator/src/generator/generator_helpers.dart';
+import 'package:lsp_generator/src/generator/model_generator.dart';
 import 'package:lsp_generator/src/generator/resolver.dart';
+import 'package:lsp_generator/src/generator/server_api_generator.dart';
 import 'package:lsp_generator/src/models/protocol.dart';
 import 'package:lsp_generator/src/models/resolved_type.dart';
 import 'package:test/test.dart';
@@ -100,4 +103,190 @@ void main() {
       expect(fields.map((f) => f.name), ['foo', 'bar']);
     });
   });
+
+  group(
+    'Round 2 codegen — inline union lifting, FutureOr, CustomLspMethod',
+    () {
+      test(
+        'lifts nested inline unions in MapType, InlineRecord, List<Union> '
+        'request results, and preserves List<InlineRecord> types',
+        () {
+          const protocol = MetaProtocol(
+            metaData: MetaData(version: '3.17.0'),
+            requests: [
+              MetaRequest(
+                method: 'textDocument/sample',
+                messageDirection: MessageDirection.clientToServer,
+                result: MetaReference.or(
+                  kind: TypeKind.or,
+                  items: [
+                    MetaReference.array(
+                      kind: TypeKind.array,
+                      element: MetaReference.or(
+                        kind: TypeKind.or,
+                        items: [
+                          MetaReference.type(
+                            kind: TypeKind.reference,
+                            name: 'Alpha',
+                          ),
+                          MetaReference.type(
+                            kind: TypeKind.reference,
+                            name: 'Beta',
+                          ),
+                        ],
+                      ),
+                    ),
+                    MetaReference.base(kind: TypeKind.base$, name: 'null'),
+                  ],
+                ),
+              ),
+            ],
+            notifications: [
+              MetaNotification(
+                method: 'test/ping',
+                messageDirection: MessageDirection.clientToServer,
+              ),
+            ],
+            structures: [
+              MetaStructure(name: 'Alpha', properties: []),
+              MetaStructure(name: 'Beta', properties: []),
+              MetaStructure(
+                name: 'Holder',
+                properties: [
+                  MetaProperty(
+                    name: 'related',
+                    type: MetaReference.map(
+                      kind: TypeKind.map,
+                      key: MetaReference.base(
+                        kind: TypeKind.base$,
+                        name: 'string',
+                      ),
+                      value: MetaReference.or(
+                        kind: TypeKind.or,
+                        items: [
+                          MetaReference.type(
+                            kind: TypeKind.reference,
+                            name: 'Alpha',
+                          ),
+                          MetaReference.type(
+                            kind: TypeKind.reference,
+                            name: 'Beta',
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  MetaProperty(
+                    name: 'nested',
+                    type: MetaReference.literal(
+                      kind: TypeKind.literal,
+                      value: MetaLiteral(
+                        properties: [
+                          MetaProperty(
+                            name: 'flag',
+                            type: MetaReference.or(
+                              kind: TypeKind.or,
+                              items: [
+                                MetaReference.base(
+                                  kind: TypeKind.base$,
+                                  name: 'boolean',
+                                ),
+                                MetaReference.literal(
+                                  kind: TypeKind.literal,
+                                  value: MetaLiteral(
+                                    properties: [
+                                      MetaProperty(
+                                        name: 'delta',
+                                        type: MetaReference.base(
+                                          kind: TypeKind.base$,
+                                          name: 'boolean',
+                                        ),
+                                        optional: true,
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          MetaProperty(
+                            name: 'entries',
+                            type: MetaReference.array(
+                              kind: TypeKind.array,
+                              element: MetaReference.literal(
+                                kind: TypeKind.literal,
+                                value: MetaLiteral(
+                                  properties: [
+                                    MetaProperty(
+                                      name: 'label',
+                                      type: MetaReference.base(
+                                        kind: TypeKind.base$,
+                                        name: 'string',
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+            enumerations: [],
+            typeAliases: [],
+          );
+
+          final resolved = ModelResolver().resolve(protocol);
+          final mg = ModelGenerator(resolved);
+          final commonSrc = formatLibrary(mg.buildStructuresCommon());
+          final unionsSrc = formatLibrary(mg.buildUnions());
+          final methodsSrc = formatLibrary(mg.buildNotificationMethods());
+          final serverSrc = formatLibrary(
+            ServerApiGenerator(resolved).buildServerApi(),
+          );
+          final clientSrc = formatLibrary(
+            ClientApiGenerator(resolved).buildClientApi(),
+          );
+
+          expect(
+            commonSrc,
+            contains('Map<String, HolderRelatedValue> related'),
+          );
+          expect(commonSrc, contains('HolderNestedFlag flag'));
+          expect(commonSrc, contains('List<({String label})> entries'));
+          expect(
+            unionsSrc,
+            contains('extension type const HolderRelatedValue'),
+          );
+          expect(unionsSrc, contains('extension type const HolderNestedFlag'));
+          expect(unionsSrc, contains('extension type const SampleResultItem'));
+          expect(
+            serverSrc,
+            contains('FutureOr<List<SampleResultItem>?> Function('),
+          );
+          expect(serverSrc, contains('[for (final e in result) e.toJson()]'));
+          expect(
+            clientSrc,
+            contains('Future<List<SampleResultItem>?> sample('),
+          );
+          expect(
+            clientSrc,
+            contains(
+              '[for (final e in raw as List) '
+              'SampleResultItem.fromJson(e as Object)]',
+            ),
+          );
+          expect(methodsSrc, contains('final class CustomLspMethod'));
+          expect(
+            methodsSrc,
+            contains('const factory LSPMethod.custom(String value)'),
+          );
+        },
+      );
+    },
+  );
 }

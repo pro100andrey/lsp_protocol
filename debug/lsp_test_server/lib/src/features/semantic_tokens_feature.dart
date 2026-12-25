@@ -18,7 +18,7 @@ final class SemanticTokensFeature extends LspFeature {
 
   @override
   void register(LspServer server) {
-    server.textDocument.onSemanticTokensFull((params, context) async {
+    server.textDocument.onSemanticTokensFull((params, context) {
       _logger.info(
         '${context.prefix} SemanticTokens request: ${params.textDocument.uri}',
       );

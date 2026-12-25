@@ -8475,7 +8475,7 @@ mixin _$SemanticTokensClientCapabilities {
 /// `request.range` are both set to true but the server only provides a
 /// range provider the client might not render a minimap correctly or might
 /// even decide to not show any semantic tokens at all.
- ({Object? range, Object? full}) get requests;/// The token types that the client supports.
+ ({SemanticTokensClientCapabilitiesRequestsRange? range, SemanticTokensClientCapabilitiesRequestsFull? full}) get requests;/// The token types that the client supports.
  List<String> get tokenTypes;/// The token modifiers that the client supports.
  List<String> get tokenModifiers;/// The token formats the clients supports.
  List<TokenFormat> get formats;/// Whether implementation supports dynamic registration. If this is set to
@@ -8526,7 +8526,7 @@ abstract mixin class $SemanticTokensClientCapabilitiesCopyWith<$Res>  {
   factory $SemanticTokensClientCapabilitiesCopyWith(SemanticTokensClientCapabilities value, $Res Function(SemanticTokensClientCapabilities) _then) = _$SemanticTokensClientCapabilitiesCopyWithImpl;
 @useResult
 $Res call({
- ({Object? range, Object? full}) requests, List<String> tokenTypes, List<String> tokenModifiers, List<TokenFormat> formats, bool? dynamicRegistration, bool? overlappingTokenSupport, bool? multilineTokenSupport, bool? serverCancelSupport, bool? augmentsSyntaxTokens
+ ({SemanticTokensClientCapabilitiesRequestsRange? range, SemanticTokensClientCapabilitiesRequestsFull? full}) requests, List<String> tokenTypes, List<String> tokenModifiers, List<TokenFormat> formats, bool? dynamicRegistration, bool? overlappingTokenSupport, bool? multilineTokenSupport, bool? serverCancelSupport, bool? augmentsSyntaxTokens
 });
 
 
@@ -8546,7 +8546,7 @@ class _$SemanticTokensClientCapabilitiesCopyWithImpl<$Res>
 @pragma('vm:prefer-inline') @override $Res call({Object? requests = null,Object? tokenTypes = null,Object? tokenModifiers = null,Object? formats = null,Object? dynamicRegistration = freezed,Object? overlappingTokenSupport = freezed,Object? multilineTokenSupport = freezed,Object? serverCancelSupport = freezed,Object? augmentsSyntaxTokens = freezed,}) {
   return _then(_self.copyWith(
 requests: null == requests ? _self.requests : requests // ignore: cast_nullable_to_non_nullable
-as ({Object? range, Object? full}),tokenTypes: null == tokenTypes ? _self.tokenTypes : tokenTypes // ignore: cast_nullable_to_non_nullable
+as ({SemanticTokensClientCapabilitiesRequestsRange? range, SemanticTokensClientCapabilitiesRequestsFull? full}),tokenTypes: null == tokenTypes ? _self.tokenTypes : tokenTypes // ignore: cast_nullable_to_non_nullable
 as List<String>,tokenModifiers: null == tokenModifiers ? _self.tokenModifiers : tokenModifiers // ignore: cast_nullable_to_non_nullable
 as List<String>,formats: null == formats ? _self.formats : formats // ignore: cast_nullable_to_non_nullable
 as List<TokenFormat>,dynamicRegistration: freezed == dynamicRegistration ? _self.dynamicRegistration : dynamicRegistration // ignore: cast_nullable_to_non_nullable
@@ -8577,7 +8577,7 @@ class _SemanticTokensClientCapabilities implements SemanticTokensClientCapabilit
 /// `request.range` are both set to true but the server only provides a
 /// range provider the client might not render a minimap correctly or might
 /// even decide to not show any semantic tokens at all.
-@override final  ({Object? range, Object? full}) requests;
+@override final  ({SemanticTokensClientCapabilitiesRequestsRange? range, SemanticTokensClientCapabilitiesRequestsFull? full}) requests;
 /// The token types that the client supports.
  final  List<String> _tokenTypes;
 /// The token types that the client supports.
@@ -8659,7 +8659,7 @@ abstract mixin class _$SemanticTokensClientCapabilitiesCopyWith<$Res> implements
   factory _$SemanticTokensClientCapabilitiesCopyWith(_SemanticTokensClientCapabilities value, $Res Function(_SemanticTokensClientCapabilities) _then) = __$SemanticTokensClientCapabilitiesCopyWithImpl;
 @override @useResult
 $Res call({
- ({Object? range, Object? full}) requests, List<String> tokenTypes, List<String> tokenModifiers, List<TokenFormat> formats, bool? dynamicRegistration, bool? overlappingTokenSupport, bool? multilineTokenSupport, bool? serverCancelSupport, bool? augmentsSyntaxTokens
+ ({SemanticTokensClientCapabilitiesRequestsRange? range, SemanticTokensClientCapabilitiesRequestsFull? full}) requests, List<String> tokenTypes, List<String> tokenModifiers, List<TokenFormat> formats, bool? dynamicRegistration, bool? overlappingTokenSupport, bool? multilineTokenSupport, bool? serverCancelSupport, bool? augmentsSyntaxTokens
 });
 
 
@@ -8679,7 +8679,7 @@ class __$SemanticTokensClientCapabilitiesCopyWithImpl<$Res>
 @override @pragma('vm:prefer-inline') $Res call({Object? requests = null,Object? tokenTypes = null,Object? tokenModifiers = null,Object? formats = null,Object? dynamicRegistration = freezed,Object? overlappingTokenSupport = freezed,Object? multilineTokenSupport = freezed,Object? serverCancelSupport = freezed,Object? augmentsSyntaxTokens = freezed,}) {
   return _then(_SemanticTokensClientCapabilities(
 requests: null == requests ? _self.requests : requests // ignore: cast_nullable_to_non_nullable
-as ({Object? range, Object? full}),tokenTypes: null == tokenTypes ? _self._tokenTypes : tokenTypes // ignore: cast_nullable_to_non_nullable
+as ({SemanticTokensClientCapabilitiesRequestsRange? range, SemanticTokensClientCapabilitiesRequestsFull? full}),tokenTypes: null == tokenTypes ? _self._tokenTypes : tokenTypes // ignore: cast_nullable_to_non_nullable
 as List<String>,tokenModifiers: null == tokenModifiers ? _self._tokenModifiers : tokenModifiers // ignore: cast_nullable_to_non_nullable
 as List<String>,formats: null == formats ? _self._formats : formats // ignore: cast_nullable_to_non_nullable
 as List<TokenFormat>,dynamicRegistration: freezed == dynamicRegistration ? _self.dynamicRegistration : dynamicRegistration // ignore: cast_nullable_to_non_nullable
@@ -13730,7 +13730,7 @@ $PositionCopyWith<$Res> get position {
 /// @nodoc
 mixin _$DocumentDiagnosticReportPartialResult {
 
- Map<String, Object> get relatedDocuments;
+ Map<String, DocumentDiagnosticReportPartialResultRelatedDocumentsValue> get relatedDocuments;
 /// Create a copy of DocumentDiagnosticReportPartialResult
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -13763,7 +13763,7 @@ abstract mixin class $DocumentDiagnosticReportPartialResultCopyWith<$Res>  {
   factory $DocumentDiagnosticReportPartialResultCopyWith(DocumentDiagnosticReportPartialResult value, $Res Function(DocumentDiagnosticReportPartialResult) _then) = _$DocumentDiagnosticReportPartialResultCopyWithImpl;
 @useResult
 $Res call({
- Map<String, Object> relatedDocuments
+ Map<String, DocumentDiagnosticReportPartialResultRelatedDocumentsValue> relatedDocuments
 });
 
 
@@ -13783,7 +13783,7 @@ class _$DocumentDiagnosticReportPartialResultCopyWithImpl<$Res>
 @pragma('vm:prefer-inline') @override $Res call({Object? relatedDocuments = null,}) {
   return _then(_self.copyWith(
 relatedDocuments: null == relatedDocuments ? _self.relatedDocuments : relatedDocuments // ignore: cast_nullable_to_non_nullable
-as Map<String, Object>,
+as Map<String, DocumentDiagnosticReportPartialResultRelatedDocumentsValue>,
   ));
 }
 
@@ -13795,11 +13795,11 @@ as Map<String, Object>,
 @JsonSerializable()
 
 class _DocumentDiagnosticReportPartialResult implements DocumentDiagnosticReportPartialResult {
-  const _DocumentDiagnosticReportPartialResult({required final  Map<String, Object> relatedDocuments}): _relatedDocuments = relatedDocuments;
+  const _DocumentDiagnosticReportPartialResult({required final  Map<String, DocumentDiagnosticReportPartialResultRelatedDocumentsValue> relatedDocuments}): _relatedDocuments = relatedDocuments;
   factory _DocumentDiagnosticReportPartialResult.fromJson(Map<String, dynamic> json) => _$DocumentDiagnosticReportPartialResultFromJson(json);
 
- final  Map<String, Object> _relatedDocuments;
-@override Map<String, Object> get relatedDocuments {
+ final  Map<String, DocumentDiagnosticReportPartialResultRelatedDocumentsValue> _relatedDocuments;
+@override Map<String, DocumentDiagnosticReportPartialResultRelatedDocumentsValue> get relatedDocuments {
   if (_relatedDocuments is EqualUnmodifiableMapView) return _relatedDocuments;
   // ignore: implicit_dynamic_type
   return EqualUnmodifiableMapView(_relatedDocuments);
@@ -13839,7 +13839,7 @@ abstract mixin class _$DocumentDiagnosticReportPartialResultCopyWith<$Res> imple
   factory _$DocumentDiagnosticReportPartialResultCopyWith(_DocumentDiagnosticReportPartialResult value, $Res Function(_DocumentDiagnosticReportPartialResult) _then) = __$DocumentDiagnosticReportPartialResultCopyWithImpl;
 @override @useResult
 $Res call({
- Map<String, Object> relatedDocuments
+ Map<String, DocumentDiagnosticReportPartialResultRelatedDocumentsValue> relatedDocuments
 });
 
 
@@ -13859,7 +13859,7 @@ class __$DocumentDiagnosticReportPartialResultCopyWithImpl<$Res>
 @override @pragma('vm:prefer-inline') $Res call({Object? relatedDocuments = null,}) {
   return _then(_DocumentDiagnosticReportPartialResult(
 relatedDocuments: null == relatedDocuments ? _self._relatedDocuments : relatedDocuments // ignore: cast_nullable_to_non_nullable
-as Map<String, Object>,
+as Map<String, DocumentDiagnosticReportPartialResultRelatedDocumentsValue>,
   ));
 }
 
@@ -15694,7 +15694,7 @@ mixin _$CompletionList {
 ///
 /// Servers are only allowed to return default values if the client signals
 /// support for this via the `completionList.itemDefaults` capability.
- ({List<String>? commitCharacters, Object? editRange, InsertTextFormat? insertTextFormat, InsertTextMode? insertTextMode, LSPAny? data})? get itemDefaults;
+ ({List<String>? commitCharacters, CompletionListItemDefaultsEditRange? editRange, InsertTextFormat? insertTextFormat, InsertTextMode? insertTextMode, LSPAny? data})? get itemDefaults;
 /// Create a copy of CompletionList
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -15727,7 +15727,7 @@ abstract mixin class $CompletionListCopyWith<$Res>  {
   factory $CompletionListCopyWith(CompletionList value, $Res Function(CompletionList) _then) = _$CompletionListCopyWithImpl;
 @useResult
 $Res call({
- bool isIncomplete, List<CompletionItem> items, ({List<String>? commitCharacters, Object? editRange, InsertTextFormat? insertTextFormat, InsertTextMode? insertTextMode, LSPAny? data})? itemDefaults
+ bool isIncomplete, List<CompletionItem> items, ({List<String>? commitCharacters, CompletionListItemDefaultsEditRange? editRange, InsertTextFormat? insertTextFormat, InsertTextMode? insertTextMode, LSPAny? data})? itemDefaults
 });
 
 
@@ -15749,7 +15749,7 @@ class _$CompletionListCopyWithImpl<$Res>
 isIncomplete: null == isIncomplete ? _self.isIncomplete : isIncomplete // ignore: cast_nullable_to_non_nullable
 as bool,items: null == items ? _self.items : items // ignore: cast_nullable_to_non_nullable
 as List<CompletionItem>,itemDefaults: freezed == itemDefaults ? _self.itemDefaults : itemDefaults // ignore: cast_nullable_to_non_nullable
-as ({List<String>? commitCharacters, Object? editRange, InsertTextFormat? insertTextFormat, InsertTextMode? insertTextMode, LSPAny? data})?,
+as ({List<String>? commitCharacters, CompletionListItemDefaultsEditRange? editRange, InsertTextFormat? insertTextFormat, InsertTextMode? insertTextMode, LSPAny? data})?,
   ));
 }
 
@@ -15789,7 +15789,7 @@ class _CompletionList implements CompletionList {
 ///
 /// Servers are only allowed to return default values if the client signals
 /// support for this via the `completionList.itemDefaults` capability.
-@override final  ({List<String>? commitCharacters, Object? editRange, InsertTextFormat? insertTextFormat, InsertTextMode? insertTextMode, LSPAny? data})? itemDefaults;
+@override final  ({List<String>? commitCharacters, CompletionListItemDefaultsEditRange? editRange, InsertTextFormat? insertTextFormat, InsertTextMode? insertTextMode, LSPAny? data})? itemDefaults;
 
 /// Create a copy of CompletionList
 /// with the given fields replaced by the non-null parameter values.
@@ -15824,7 +15824,7 @@ abstract mixin class _$CompletionListCopyWith<$Res> implements $CompletionListCo
   factory _$CompletionListCopyWith(_CompletionList value, $Res Function(_CompletionList) _then) = __$CompletionListCopyWithImpl;
 @override @useResult
 $Res call({
- bool isIncomplete, List<CompletionItem> items, ({List<String>? commitCharacters, Object? editRange, InsertTextFormat? insertTextFormat, InsertTextMode? insertTextMode, LSPAny? data})? itemDefaults
+ bool isIncomplete, List<CompletionItem> items, ({List<String>? commitCharacters, CompletionListItemDefaultsEditRange? editRange, InsertTextFormat? insertTextFormat, InsertTextMode? insertTextMode, LSPAny? data})? itemDefaults
 });
 
 
@@ -15846,7 +15846,7 @@ class __$CompletionListCopyWithImpl<$Res>
 isIncomplete: null == isIncomplete ? _self.isIncomplete : isIncomplete // ignore: cast_nullable_to_non_nullable
 as bool,items: null == items ? _self._items : items // ignore: cast_nullable_to_non_nullable
 as List<CompletionItem>,itemDefaults: freezed == itemDefaults ? _self.itemDefaults : itemDefaults // ignore: cast_nullable_to_non_nullable
-as ({List<String>? commitCharacters, Object? editRange, InsertTextFormat? insertTextFormat, InsertTextMode? insertTextMode, LSPAny? data})?,
+as ({List<String>? commitCharacters, CompletionListItemDefaultsEditRange? editRange, InsertTextFormat? insertTextFormat, InsertTextMode? insertTextMode, LSPAny? data})?,
   ));
 }
 
@@ -17264,7 +17264,7 @@ mixin _$WorkspaceSymbol {
 ///
 /// See SymbolInformation#location for more details.
 ///
-/// Type: `Location` | `Object`
+/// Type: `Location` | `({String uri})`
  WorkspaceSymbolLocation get location;/// Tags for this symbol.
  List<SymbolTag>? get tags;/// The name of the symbol containing this symbol. This information is for
 /// user interface purposes (e.g. to render a qualifier in the user
@@ -17355,7 +17355,7 @@ class _WorkspaceSymbol implements WorkspaceSymbol {
 ///
 /// See SymbolInformation#location for more details.
 ///
-/// Type: `Location` | `Object`
+/// Type: `Location` | `({String uri})`
 @override final  WorkspaceSymbolLocation location;
 /// Tags for this symbol.
  final  List<SymbolTag>? _tags;
@@ -22226,7 +22226,7 @@ mixin _$RelatedFullDocumentDiagnosticReport {
 /// a file B which A depends on. An example of such a language is C/C++
 /// where marco definitions in a file a.cpp and result in errors in a header
 /// file b.hpp.
- Map<String, Object>? get relatedDocuments;
+ Map<String, RelatedFullDocumentDiagnosticReportRelatedDocumentsValue>? get relatedDocuments;
 /// Create a copy of RelatedFullDocumentDiagnosticReport
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -22259,7 +22259,7 @@ abstract mixin class $RelatedFullDocumentDiagnosticReportCopyWith<$Res>  {
   factory $RelatedFullDocumentDiagnosticReportCopyWith(RelatedFullDocumentDiagnosticReport value, $Res Function(RelatedFullDocumentDiagnosticReport) _then) = _$RelatedFullDocumentDiagnosticReportCopyWithImpl;
 @useResult
 $Res call({
- List<Diagnostic> items, String kind, String? resultId, Map<String, Object>? relatedDocuments
+ List<Diagnostic> items, String kind, String? resultId, Map<String, RelatedFullDocumentDiagnosticReportRelatedDocumentsValue>? relatedDocuments
 });
 
 
@@ -22282,7 +22282,7 @@ items: null == items ? _self.items : items // ignore: cast_nullable_to_non_nulla
 as List<Diagnostic>,kind: null == kind ? _self.kind : kind // ignore: cast_nullable_to_non_nullable
 as String,resultId: freezed == resultId ? _self.resultId : resultId // ignore: cast_nullable_to_non_nullable
 as String?,relatedDocuments: freezed == relatedDocuments ? _self.relatedDocuments : relatedDocuments // ignore: cast_nullable_to_non_nullable
-as Map<String, Object>?,
+as Map<String, RelatedFullDocumentDiagnosticReportRelatedDocumentsValue>?,
   ));
 }
 
@@ -22294,7 +22294,7 @@ as Map<String, Object>?,
 @JsonSerializable()
 
 class _RelatedFullDocumentDiagnosticReport implements RelatedFullDocumentDiagnosticReport {
-  const _RelatedFullDocumentDiagnosticReport({required final  List<Diagnostic> items, this.kind = 'full', this.resultId, final  Map<String, Object>? relatedDocuments}): _items = items,_relatedDocuments = relatedDocuments;
+  const _RelatedFullDocumentDiagnosticReport({required final  List<Diagnostic> items, this.kind = 'full', this.resultId, final  Map<String, RelatedFullDocumentDiagnosticReportRelatedDocumentsValue>? relatedDocuments}): _items = items,_relatedDocuments = relatedDocuments;
   factory _RelatedFullDocumentDiagnosticReport.fromJson(Map<String, dynamic> json) => _$RelatedFullDocumentDiagnosticReportFromJson(json);
 
 /// The actual items.
@@ -22316,13 +22316,13 @@ class _RelatedFullDocumentDiagnosticReport implements RelatedFullDocumentDiagnos
 /// a file B which A depends on. An example of such a language is C/C++
 /// where marco definitions in a file a.cpp and result in errors in a header
 /// file b.hpp.
- final  Map<String, Object>? _relatedDocuments;
+ final  Map<String, RelatedFullDocumentDiagnosticReportRelatedDocumentsValue>? _relatedDocuments;
 /// Diagnostics of related documents. This information is useful in
 /// programming languages where code in a file A can generate diagnostics in
 /// a file B which A depends on. An example of such a language is C/C++
 /// where marco definitions in a file a.cpp and result in errors in a header
 /// file b.hpp.
-@override Map<String, Object>? get relatedDocuments {
+@override Map<String, RelatedFullDocumentDiagnosticReportRelatedDocumentsValue>? get relatedDocuments {
   final value = _relatedDocuments;
   if (value == null) return null;
   if (_relatedDocuments is EqualUnmodifiableMapView) return _relatedDocuments;
@@ -22364,7 +22364,7 @@ abstract mixin class _$RelatedFullDocumentDiagnosticReportCopyWith<$Res> impleme
   factory _$RelatedFullDocumentDiagnosticReportCopyWith(_RelatedFullDocumentDiagnosticReport value, $Res Function(_RelatedFullDocumentDiagnosticReport) _then) = __$RelatedFullDocumentDiagnosticReportCopyWithImpl;
 @override @useResult
 $Res call({
- List<Diagnostic> items, String kind, String? resultId, Map<String, Object>? relatedDocuments
+ List<Diagnostic> items, String kind, String? resultId, Map<String, RelatedFullDocumentDiagnosticReportRelatedDocumentsValue>? relatedDocuments
 });
 
 
@@ -22387,7 +22387,7 @@ items: null == items ? _self._items : items // ignore: cast_nullable_to_non_null
 as List<Diagnostic>,kind: null == kind ? _self.kind : kind // ignore: cast_nullable_to_non_nullable
 as String,resultId: freezed == resultId ? _self.resultId : resultId // ignore: cast_nullable_to_non_nullable
 as String?,relatedDocuments: freezed == relatedDocuments ? _self._relatedDocuments : relatedDocuments // ignore: cast_nullable_to_non_nullable
-as Map<String, Object>?,
+as Map<String, RelatedFullDocumentDiagnosticReportRelatedDocumentsValue>?,
   ));
 }
 
@@ -22407,7 +22407,7 @@ mixin _$RelatedUnchangedDocumentDiagnosticReport {
 /// a file B which A depends on. An example of such a language is C/C++
 /// where marco definitions in a file a.cpp and result in errors in a header
 /// file b.hpp.
- Map<String, Object>? get relatedDocuments;
+ Map<String, RelatedUnchangedDocumentDiagnosticReportRelatedDocumentsValue>? get relatedDocuments;
 /// Create a copy of RelatedUnchangedDocumentDiagnosticReport
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -22440,7 +22440,7 @@ abstract mixin class $RelatedUnchangedDocumentDiagnosticReportCopyWith<$Res>  {
   factory $RelatedUnchangedDocumentDiagnosticReportCopyWith(RelatedUnchangedDocumentDiagnosticReport value, $Res Function(RelatedUnchangedDocumentDiagnosticReport) _then) = _$RelatedUnchangedDocumentDiagnosticReportCopyWithImpl;
 @useResult
 $Res call({
- String resultId, String kind, Map<String, Object>? relatedDocuments
+ String resultId, String kind, Map<String, RelatedUnchangedDocumentDiagnosticReportRelatedDocumentsValue>? relatedDocuments
 });
 
 
@@ -22462,7 +22462,7 @@ class _$RelatedUnchangedDocumentDiagnosticReportCopyWithImpl<$Res>
 resultId: null == resultId ? _self.resultId : resultId // ignore: cast_nullable_to_non_nullable
 as String,kind: null == kind ? _self.kind : kind // ignore: cast_nullable_to_non_nullable
 as String,relatedDocuments: freezed == relatedDocuments ? _self.relatedDocuments : relatedDocuments // ignore: cast_nullable_to_non_nullable
-as Map<String, Object>?,
+as Map<String, RelatedUnchangedDocumentDiagnosticReportRelatedDocumentsValue>?,
   ));
 }
 
@@ -22474,7 +22474,7 @@ as Map<String, Object>?,
 @JsonSerializable()
 
 class _RelatedUnchangedDocumentDiagnosticReport implements RelatedUnchangedDocumentDiagnosticReport {
-  const _RelatedUnchangedDocumentDiagnosticReport({required this.resultId, this.kind = 'unchanged', final  Map<String, Object>? relatedDocuments}): _relatedDocuments = relatedDocuments;
+  const _RelatedUnchangedDocumentDiagnosticReport({required this.resultId, this.kind = 'unchanged', final  Map<String, RelatedUnchangedDocumentDiagnosticReportRelatedDocumentsValue>? relatedDocuments}): _relatedDocuments = relatedDocuments;
   factory _RelatedUnchangedDocumentDiagnosticReport.fromJson(Map<String, dynamic> json) => _$RelatedUnchangedDocumentDiagnosticReportFromJson(json);
 
 /// A result id which will be sent on the next diagnostic request for the
@@ -22488,13 +22488,13 @@ class _RelatedUnchangedDocumentDiagnosticReport implements RelatedUnchangedDocum
 /// a file B which A depends on. An example of such a language is C/C++
 /// where marco definitions in a file a.cpp and result in errors in a header
 /// file b.hpp.
- final  Map<String, Object>? _relatedDocuments;
+ final  Map<String, RelatedUnchangedDocumentDiagnosticReportRelatedDocumentsValue>? _relatedDocuments;
 /// Diagnostics of related documents. This information is useful in
 /// programming languages where code in a file A can generate diagnostics in
 /// a file B which A depends on. An example of such a language is C/C++
 /// where marco definitions in a file a.cpp and result in errors in a header
 /// file b.hpp.
-@override Map<String, Object>? get relatedDocuments {
+@override Map<String, RelatedUnchangedDocumentDiagnosticReportRelatedDocumentsValue>? get relatedDocuments {
   final value = _relatedDocuments;
   if (value == null) return null;
   if (_relatedDocuments is EqualUnmodifiableMapView) return _relatedDocuments;
@@ -22536,7 +22536,7 @@ abstract mixin class _$RelatedUnchangedDocumentDiagnosticReportCopyWith<$Res> im
   factory _$RelatedUnchangedDocumentDiagnosticReportCopyWith(_RelatedUnchangedDocumentDiagnosticReport value, $Res Function(_RelatedUnchangedDocumentDiagnosticReport) _then) = __$RelatedUnchangedDocumentDiagnosticReportCopyWithImpl;
 @override @useResult
 $Res call({
- String resultId, String kind, Map<String, Object>? relatedDocuments
+ String resultId, String kind, Map<String, RelatedUnchangedDocumentDiagnosticReportRelatedDocumentsValue>? relatedDocuments
 });
 
 
@@ -22558,7 +22558,7 @@ class __$RelatedUnchangedDocumentDiagnosticReportCopyWithImpl<$Res>
 resultId: null == resultId ? _self.resultId : resultId // ignore: cast_nullable_to_non_nullable
 as String,kind: null == kind ? _self.kind : kind // ignore: cast_nullable_to_non_nullable
 as String,relatedDocuments: freezed == relatedDocuments ? _self._relatedDocuments : relatedDocuments // ignore: cast_nullable_to_non_nullable
-as Map<String, Object>?,
+as Map<String, RelatedUnchangedDocumentDiagnosticReportRelatedDocumentsValue>?,
   ));
 }
 
@@ -23488,7 +23488,7 @@ mixin _$NotebookDocumentChangeEvent {
 ///
 /// Note: should always be an object literal (e.g. LSPObject)
  LSPObject? get metadata;/// Changes to cells
- ({({NotebookCellArrayChange array, List<TextDocumentItem>? didOpen, List<TextDocumentIdentifier>? didClose})? structure, List<NotebookCell>? data, List<Object>? textContent})? get cells;
+ ({({NotebookCellArrayChange array, List<TextDocumentItem>? didOpen, List<TextDocumentIdentifier>? didClose})? structure, List<NotebookCell>? data, List<({VersionedTextDocumentIdentifier document, List<TextDocumentContentChangeEvent> changes})>? textContent})? get cells;
 /// Create a copy of NotebookDocumentChangeEvent
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -23521,7 +23521,7 @@ abstract mixin class $NotebookDocumentChangeEventCopyWith<$Res>  {
   factory $NotebookDocumentChangeEventCopyWith(NotebookDocumentChangeEvent value, $Res Function(NotebookDocumentChangeEvent) _then) = _$NotebookDocumentChangeEventCopyWithImpl;
 @useResult
 $Res call({
- LSPObject? metadata, ({({NotebookCellArrayChange array, List<TextDocumentItem>? didOpen, List<TextDocumentIdentifier>? didClose})? structure, List<NotebookCell>? data, List<Object>? textContent})? cells
+ LSPObject? metadata, ({({NotebookCellArrayChange array, List<TextDocumentItem>? didOpen, List<TextDocumentIdentifier>? didClose})? structure, List<NotebookCell>? data, List<({VersionedTextDocumentIdentifier document, List<TextDocumentContentChangeEvent> changes})>? textContent})? cells
 });
 
 
@@ -23542,7 +23542,7 @@ class _$NotebookDocumentChangeEventCopyWithImpl<$Res>
   return _then(_self.copyWith(
 metadata: freezed == metadata ? _self.metadata : metadata // ignore: cast_nullable_to_non_nullable
 as LSPObject?,cells: freezed == cells ? _self.cells : cells // ignore: cast_nullable_to_non_nullable
-as ({({NotebookCellArrayChange array, List<TextDocumentItem>? didOpen, List<TextDocumentIdentifier>? didClose})? structure, List<NotebookCell>? data, List<Object>? textContent})?,
+as ({({NotebookCellArrayChange array, List<TextDocumentItem>? didOpen, List<TextDocumentIdentifier>? didClose})? structure, List<NotebookCell>? data, List<({VersionedTextDocumentIdentifier document, List<TextDocumentContentChangeEvent> changes})>? textContent})?,
   ));
 }
 
@@ -23573,7 +23573,7 @@ class _NotebookDocumentChangeEvent implements NotebookDocumentChangeEvent {
 }
 
 /// Changes to cells
-@override final  ({({NotebookCellArrayChange array, List<TextDocumentItem>? didOpen, List<TextDocumentIdentifier>? didClose})? structure, List<NotebookCell>? data, List<Object>? textContent})? cells;
+@override final  ({({NotebookCellArrayChange array, List<TextDocumentItem>? didOpen, List<TextDocumentIdentifier>? didClose})? structure, List<NotebookCell>? data, List<({VersionedTextDocumentIdentifier document, List<TextDocumentContentChangeEvent> changes})>? textContent})? cells;
 
 /// Create a copy of NotebookDocumentChangeEvent
 /// with the given fields replaced by the non-null parameter values.
@@ -23608,7 +23608,7 @@ abstract mixin class _$NotebookDocumentChangeEventCopyWith<$Res> implements $Not
   factory _$NotebookDocumentChangeEventCopyWith(_NotebookDocumentChangeEvent value, $Res Function(_NotebookDocumentChangeEvent) _then) = __$NotebookDocumentChangeEventCopyWithImpl;
 @override @useResult
 $Res call({
- LSPObject? metadata, ({({NotebookCellArrayChange array, List<TextDocumentItem>? didOpen, List<TextDocumentIdentifier>? didClose})? structure, List<NotebookCell>? data, List<Object>? textContent})? cells
+ LSPObject? metadata, ({({NotebookCellArrayChange array, List<TextDocumentItem>? didOpen, List<TextDocumentIdentifier>? didClose})? structure, List<NotebookCell>? data, List<({VersionedTextDocumentIdentifier document, List<TextDocumentContentChangeEvent> changes})>? textContent})? cells
 });
 
 
@@ -23629,7 +23629,7 @@ class __$NotebookDocumentChangeEventCopyWithImpl<$Res>
   return _then(_NotebookDocumentChangeEvent(
 metadata: freezed == metadata ? _self._metadata : metadata // ignore: cast_nullable_to_non_nullable
 as LSPObject?,cells: freezed == cells ? _self.cells : cells // ignore: cast_nullable_to_non_nullable
-as ({({NotebookCellArrayChange array, List<TextDocumentItem>? didOpen, List<TextDocumentIdentifier>? didClose})? structure, List<NotebookCell>? data, List<Object>? textContent})?,
+as ({({NotebookCellArrayChange array, List<TextDocumentItem>? didOpen, List<TextDocumentIdentifier>? didClose})? structure, List<NotebookCell>? data, List<({VersionedTextDocumentIdentifier document, List<TextDocumentContentChangeEvent> changes})>? textContent})?,
   ));
 }
 
@@ -32850,10 +32850,10 @@ mixin _$SemanticTokensRegistrationOptions {
 /// document.
 ///
 /// Type: `bool` | `Object`
- SemanticTokensRegistrationOptionsRange? get range;/// Server supports providing semantic tokens for a full document.
+ SemanticTokensOptionsRange? get range;/// Server supports providing semantic tokens for a full document.
 ///
-/// Type: `bool` | `Object`
- SemanticTokensRegistrationOptionsFull? get full;/// The id used to register the request. The id can be used to deregister
+/// Type: `bool` | `({bool? delta})`
+ SemanticTokensOptionsFull? get full;/// The id used to register the request. The id can be used to deregister
 /// the request again. See also Registration#id.
  String? get id;
 /// Create a copy of SemanticTokensRegistrationOptions
@@ -32888,7 +32888,7 @@ abstract mixin class $SemanticTokensRegistrationOptionsCopyWith<$Res>  {
   factory $SemanticTokensRegistrationOptionsCopyWith(SemanticTokensRegistrationOptions value, $Res Function(SemanticTokensRegistrationOptions) _then) = _$SemanticTokensRegistrationOptionsCopyWithImpl;
 @useResult
 $Res call({
- DocumentSelector? documentSelector, SemanticTokensLegend legend, bool? workDoneProgress, SemanticTokensRegistrationOptionsRange? range, SemanticTokensRegistrationOptionsFull? full, String? id
+ DocumentSelector? documentSelector, SemanticTokensLegend legend, bool? workDoneProgress, SemanticTokensOptionsRange? range, SemanticTokensOptionsFull? full, String? id
 });
 
 
@@ -32911,8 +32911,8 @@ documentSelector: freezed == documentSelector ? _self.documentSelector : documen
 as DocumentSelector?,legend: null == legend ? _self.legend : legend // ignore: cast_nullable_to_non_nullable
 as SemanticTokensLegend,workDoneProgress: freezed == workDoneProgress ? _self.workDoneProgress : workDoneProgress // ignore: cast_nullable_to_non_nullable
 as bool?,range: freezed == range ? _self.range : range // ignore: cast_nullable_to_non_nullable
-as SemanticTokensRegistrationOptionsRange?,full: freezed == full ? _self.full : full // ignore: cast_nullable_to_non_nullable
-as SemanticTokensRegistrationOptionsFull?,id: freezed == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
+as SemanticTokensOptionsRange?,full: freezed == full ? _self.full : full // ignore: cast_nullable_to_non_nullable
+as SemanticTokensOptionsFull?,id: freezed == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String?,
   ));
 }
@@ -32957,11 +32957,11 @@ class _SemanticTokensRegistrationOptions implements SemanticTokensRegistrationOp
 /// document.
 ///
 /// Type: `bool` | `Object`
-@override final  SemanticTokensRegistrationOptionsRange? range;
+@override final  SemanticTokensOptionsRange? range;
 /// Server supports providing semantic tokens for a full document.
 ///
-/// Type: `bool` | `Object`
-@override final  SemanticTokensRegistrationOptionsFull? full;
+/// Type: `bool` | `({bool? delta})`
+@override final  SemanticTokensOptionsFull? full;
 /// The id used to register the request. The id can be used to deregister
 /// the request again. See also Registration#id.
 @override final  String? id;
@@ -32999,7 +32999,7 @@ abstract mixin class _$SemanticTokensRegistrationOptionsCopyWith<$Res> implement
   factory _$SemanticTokensRegistrationOptionsCopyWith(_SemanticTokensRegistrationOptions value, $Res Function(_SemanticTokensRegistrationOptions) _then) = __$SemanticTokensRegistrationOptionsCopyWithImpl;
 @override @useResult
 $Res call({
- DocumentSelector? documentSelector, SemanticTokensLegend legend, bool? workDoneProgress, SemanticTokensRegistrationOptionsRange? range, SemanticTokensRegistrationOptionsFull? full, String? id
+ DocumentSelector? documentSelector, SemanticTokensLegend legend, bool? workDoneProgress, SemanticTokensOptionsRange? range, SemanticTokensOptionsFull? full, String? id
 });
 
 
@@ -33022,8 +33022,8 @@ documentSelector: freezed == documentSelector ? _self._documentSelector : docume
 as DocumentSelector?,legend: null == legend ? _self.legend : legend // ignore: cast_nullable_to_non_nullable
 as SemanticTokensLegend,workDoneProgress: freezed == workDoneProgress ? _self.workDoneProgress : workDoneProgress // ignore: cast_nullable_to_non_nullable
 as bool?,range: freezed == range ? _self.range : range // ignore: cast_nullable_to_non_nullable
-as SemanticTokensRegistrationOptionsRange?,full: freezed == full ? _self.full : full // ignore: cast_nullable_to_non_nullable
-as SemanticTokensRegistrationOptionsFull?,id: freezed == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
+as SemanticTokensOptionsRange?,full: freezed == full ? _self.full : full // ignore: cast_nullable_to_non_nullable
+as SemanticTokensOptionsFull?,id: freezed == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String?,
   ));
 }
@@ -48916,7 +48916,7 @@ mixin _$SemanticTokensOptions {
 /// Type: `bool` | `Object`
  SemanticTokensOptionsRange? get range;/// Server supports providing semantic tokens for a full document.
 ///
-/// Type: `bool` | `Object`
+/// Type: `bool` | `({bool? delta})`
  SemanticTokensOptionsFull? get full;
 /// Create a copy of SemanticTokensOptions
 /// with the given fields replaced by the non-null parameter values.
@@ -49007,7 +49007,7 @@ class _SemanticTokensOptions implements SemanticTokensOptions {
 @override final  SemanticTokensOptionsRange? range;
 /// Server supports providing semantic tokens for a full document.
 ///
-/// Type: `bool` | `Object`
+/// Type: `bool` | `({bool? delta})`
 @override final  SemanticTokensOptionsFull? full;
 
 /// Create a copy of SemanticTokensOptions
@@ -53614,7 +53614,7 @@ as bool?,
 mixin _$NotebookDocumentSyncRegistrationOptions {
 
 /// The notebooks to be synced
- List<NotebookDocumentSyncRegistrationOptionsNotebookSelectorItem> get notebookSelector;/// Whether save notification should be forwarded to the server. Will only
+ List<NotebookDocumentSyncOptionsNotebookSelectorItem> get notebookSelector;/// Whether save notification should be forwarded to the server. Will only
 /// be honored if mode === `notebook`.
  bool? get save;/// The id used to register the request. The id can be used to deregister
 /// the request again. See also Registration#id.
@@ -53651,7 +53651,7 @@ abstract mixin class $NotebookDocumentSyncRegistrationOptionsCopyWith<$Res>  {
   factory $NotebookDocumentSyncRegistrationOptionsCopyWith(NotebookDocumentSyncRegistrationOptions value, $Res Function(NotebookDocumentSyncRegistrationOptions) _then) = _$NotebookDocumentSyncRegistrationOptionsCopyWithImpl;
 @useResult
 $Res call({
- List<NotebookDocumentSyncRegistrationOptionsNotebookSelectorItem> notebookSelector, bool? save, String? id
+ List<NotebookDocumentSyncOptionsNotebookSelectorItem> notebookSelector, bool? save, String? id
 });
 
 
@@ -53671,7 +53671,7 @@ class _$NotebookDocumentSyncRegistrationOptionsCopyWithImpl<$Res>
 @pragma('vm:prefer-inline') @override $Res call({Object? notebookSelector = null,Object? save = freezed,Object? id = freezed,}) {
   return _then(_self.copyWith(
 notebookSelector: null == notebookSelector ? _self.notebookSelector : notebookSelector // ignore: cast_nullable_to_non_nullable
-as List<NotebookDocumentSyncRegistrationOptionsNotebookSelectorItem>,save: freezed == save ? _self.save : save // ignore: cast_nullable_to_non_nullable
+as List<NotebookDocumentSyncOptionsNotebookSelectorItem>,save: freezed == save ? _self.save : save // ignore: cast_nullable_to_non_nullable
 as bool?,id: freezed == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String?,
   ));
@@ -53685,13 +53685,13 @@ as String?,
 @JsonSerializable()
 
 class _NotebookDocumentSyncRegistrationOptions implements NotebookDocumentSyncRegistrationOptions {
-  const _NotebookDocumentSyncRegistrationOptions({required final  List<NotebookDocumentSyncRegistrationOptionsNotebookSelectorItem> notebookSelector, this.save, this.id}): _notebookSelector = notebookSelector;
+  const _NotebookDocumentSyncRegistrationOptions({required final  List<NotebookDocumentSyncOptionsNotebookSelectorItem> notebookSelector, this.save, this.id}): _notebookSelector = notebookSelector;
   factory _NotebookDocumentSyncRegistrationOptions.fromJson(Map<String, dynamic> json) => _$NotebookDocumentSyncRegistrationOptionsFromJson(json);
 
 /// The notebooks to be synced
- final  List<NotebookDocumentSyncRegistrationOptionsNotebookSelectorItem> _notebookSelector;
+ final  List<NotebookDocumentSyncOptionsNotebookSelectorItem> _notebookSelector;
 /// The notebooks to be synced
-@override List<NotebookDocumentSyncRegistrationOptionsNotebookSelectorItem> get notebookSelector {
+@override List<NotebookDocumentSyncOptionsNotebookSelectorItem> get notebookSelector {
   if (_notebookSelector is EqualUnmodifiableListView) return _notebookSelector;
   // ignore: implicit_dynamic_type
   return EqualUnmodifiableListView(_notebookSelector);
@@ -53737,7 +53737,7 @@ abstract mixin class _$NotebookDocumentSyncRegistrationOptionsCopyWith<$Res> imp
   factory _$NotebookDocumentSyncRegistrationOptionsCopyWith(_NotebookDocumentSyncRegistrationOptions value, $Res Function(_NotebookDocumentSyncRegistrationOptions) _then) = __$NotebookDocumentSyncRegistrationOptionsCopyWithImpl;
 @override @useResult
 $Res call({
- List<NotebookDocumentSyncRegistrationOptionsNotebookSelectorItem> notebookSelector, bool? save, String? id
+ List<NotebookDocumentSyncOptionsNotebookSelectorItem> notebookSelector, bool? save, String? id
 });
 
 
@@ -53757,7 +53757,7 @@ class __$NotebookDocumentSyncRegistrationOptionsCopyWithImpl<$Res>
 @override @pragma('vm:prefer-inline') $Res call({Object? notebookSelector = null,Object? save = freezed,Object? id = freezed,}) {
   return _then(_NotebookDocumentSyncRegistrationOptions(
 notebookSelector: null == notebookSelector ? _self._notebookSelector : notebookSelector // ignore: cast_nullable_to_non_nullable
-as List<NotebookDocumentSyncRegistrationOptionsNotebookSelectorItem>,save: freezed == save ? _self.save : save // ignore: cast_nullable_to_non_nullable
+as List<NotebookDocumentSyncOptionsNotebookSelectorItem>,save: freezed == save ? _self.save : save // ignore: cast_nullable_to_non_nullable
 as bool?,id: freezed == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String?,
   ));

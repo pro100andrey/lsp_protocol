@@ -15,7 +15,7 @@ void main() {
         final controller = StreamChannelController<Object?>();
         var initCalls = 0;
         final server = LspServer.fromJsonChannel(controller.local)
-          ..general.onInitialize((params, context) async {
+          ..general.onInitialize((params, context) {
             initCalls++;
             return const InitializeResult(capabilities: ServerCapabilities());
           });
@@ -57,14 +57,14 @@ void main() {
         final controller = StreamChannelController<Object?>();
         final server = LspServer.fromJsonChannel(controller.local)
           ..general.onInitialize(
-            (params, context) async =>
+            (params, context) =>
                 const InitializeResult(capabilities: ServerCapabilities()),
           );
         final client = LspClient.fromJsonChannel(controller.foreign);
         addTearDown(client.close);
 
         final firstSeen = <String>[];
-        final unsub1 = client.window.onLogMessage((params, context) async {
+        final unsub1 = client.window.onLogMessage((params, context) {
           firstSeen.add(params.message);
         });
 
@@ -74,7 +74,7 @@ void main() {
         unsub1();
 
         final secondSeen = Completer<String>();
-        final unsub2 = client.window.onLogMessage((params, context) async {
+        final unsub2 = client.window.onLogMessage((params, context) {
           secondSeen.complete(params.message);
         });
 
@@ -100,7 +100,7 @@ void main() {
         final controller = StreamChannelController<Object?>();
         final server = LspServer.fromJsonChannel(controller.local)
           ..general.onInitialize(
-            (params, context) async =>
+            (params, context) =>
                 const InitializeResult(capabilities: ServerCapabilities()),
           );
         final client = LspClient.fromJsonChannel(controller.foreign);
@@ -108,10 +108,10 @@ void main() {
 
         var count = 0;
         final done = Completer<void>();
-        final unsub = client.textDocument.onPublishDiagnostics((p, c) async {
+        final unsub = client.textDocument.onPublishDiagnostics((p, c) {
           count++;
         });
-        client.window.onLogMessage((p, c) async {
+        client.window.onLogMessage((p, c) {
           if (!done.isCompleted) {
             done.complete();
           }
@@ -143,7 +143,7 @@ void main() {
         final server = LspServer.fromJsonChannel(controller.local);
         server
           ..general.onInitialize(
-            (params, context) async =>
+            (params, context) =>
                 const InitializeResult(capabilities: ServerCapabilities()),
           )
           ..textDocument.onDidOpen((params, context) async {
@@ -162,7 +162,7 @@ void main() {
 
         final client = LspClient.fromJsonChannel(controller.foreign)
           ..workspace.onConfiguration(
-            (params, context) async => [
+            (params, context) => [
               LSPAny.nullValue(),
               const LSPAny.bool(true),
             ],
@@ -224,13 +224,13 @@ void main() {
 
         final client = LspClient.fromJsonChannel(controller.foreign)
           ..window.onLogMessage(
-            (params, context) async => logReceived.complete(params.message),
+            (params, context) => logReceived.complete(params.message),
           )
           ..general.onProgress(
-            (params, context) async => progressReceived.complete(params.token),
+            (params, context) => progressReceived.complete(params.token),
           )
           ..window.onShowMessageRequest(
-            (params, context) async => const MessageActionItem(title: 'Yes'),
+            (params, context) => const MessageActionItem(title: 'Yes'),
           );
         addTearDown(client.close);
 
@@ -254,13 +254,13 @@ void main() {
 
         final server = LspServer.fromJsonChannel(controller.local)
           ..general.onInitialize(
-            (params, context) async =>
+            (params, context) =>
                 const InitializeResult(capabilities: ServerCapabilities()),
           )
-          ..general.onShutdown((context) async {
+          ..general.onShutdown((context) {
             shutdownCalled = true;
           })
-          ..general.onExit((context) async {
+          ..general.onExit((context) {
             exited.complete();
           });
         final serverDone = server.listen();
@@ -292,7 +292,7 @@ void main() {
             }),
           )
           ..general.onInitialize(
-            (params, context) async =>
+            (params, context) =>
                 const InitializeResult(capabilities: ServerCapabilities()),
           );
         unawaited(server.listen());
@@ -311,12 +311,12 @@ void main() {
           LspServer.fromJsonChannel(
               StreamChannelController<Object?>().local,
             )
-            ..textDocument.onHover((p, c) async => null)
-            ..textDocument.onSignatureHelp((p, c) async => null)
-            ..textDocument.onCodeLens((p, c) async => null)
-            ..textDocument.onDocumentLink((p, c) async => null)
-            ..workspace.onSymbol((p, c) async => SymbolResult.nullValue())
-            ..textDocument.onSemanticTokensFull((p, c) async => null);
+            ..textDocument.onHover((p, c) => null)
+            ..textDocument.onSignatureHelp((p, c) => null)
+            ..textDocument.onCodeLens((p, c) => null)
+            ..textDocument.onDocumentLink((p, c) => null)
+            ..workspace.onSymbol((p, c) => SymbolResult.nullValue())
+            ..textDocument.onSemanticTokensFull((p, c) => null);
       addTearDown(server.close);
 
       final caps = server.inferCapabilities(
@@ -545,6 +545,555 @@ void main() {
         expect(nbByType.asNotebookType?.notebookType, 'jupyter');
         expect(nbByScheme.asScheme?.scheme, 'file');
         expect(nbByPattern.asPattern?.pattern, '**/*.ipynb');
+      },
+    );
+  });
+
+  group('Audit round 2 — typed models, perf, edge cases & DX', () {
+    test('newly lifted models round-trip through JSON', () {
+      const range = Range(
+        start: Position(line: 1, character: 2),
+        end: Position(line: 1, character: 5),
+      );
+
+      final item = CodeActionResultItem.codeAction(
+        const CodeAction(title: 'Organize'),
+      );
+      expect(
+        CodeActionResultItem.fromJson(item.toJson()).asCodeAction?.title,
+        'Organize',
+      );
+
+      final report = RelatedFullDocumentDiagnosticReport(
+        items: const [],
+        relatedDocuments: {
+          'file:///b.dart': .fullDocumentDiagnosticReport(
+            const FullDocumentDiagnosticReport(items: []),
+          ),
+          'file:///c.dart': .unchangedDocumentDiagnosticReport(
+            const UnchangedDocumentDiagnosticReport(resultId: 'r1'),
+          ),
+        },
+      );
+      final reportBack = RelatedFullDocumentDiagnosticReport.fromJson(
+        report.toJson(),
+      );
+      expect(
+        reportBack
+            .relatedDocuments!['file:///b.dart']!
+            .isFullDocumentDiagnosticReport,
+        isTrue,
+      );
+      expect(
+        reportBack
+            .relatedDocuments!['file:///c.dart']!
+            .asUnchangedDocumentDiagnosticReport
+            ?.resultId,
+        'r1',
+      );
+
+      final list = CompletionList(
+        isIncomplete: false,
+        items: const [],
+        itemDefaults: (
+          commitCharacters: null,
+          editRange: .insertReplace(insert: range, replace: range),
+          insertTextFormat: null,
+          insertTextMode: null,
+          data: null,
+        ),
+      );
+      final listBack = CompletionList.fromJson(list.toJson());
+      expect(
+        listBack.itemDefaults?.editRange?.asInsertReplace?.insert,
+        range,
+      );
+
+      final semCaps = SemanticTokensClientCapabilities(
+        requests: (
+          range: const .bool(true),
+          full: .delta(delta: true),
+        ),
+        tokenTypes: const ['keyword'],
+        tokenModifiers: const [],
+        formats: const [TokenFormat.relative],
+      );
+      final semCapsBack = SemanticTokensClientCapabilities.fromJson(
+        semCaps.toJson(),
+      );
+      expect(semCapsBack.requests.range?.asBool, isTrue);
+      expect(semCapsBack.requests.full?.asDelta?.delta, isTrue);
+
+      final nbChange = NotebookDocumentChangeEvent(
+        cells: (
+          structure: null,
+          data: null,
+          textContent: [
+            (
+              document: const VersionedTextDocumentIdentifier(
+                uri: 'file:///cell.py',
+                version: 1,
+              ),
+              changes: [
+                .text(text: 'print(1)'),
+              ],
+            ),
+          ],
+        ),
+      );
+      final nbChangeBack = NotebookDocumentChangeEvent.fromJson(
+        nbChange.toJson(),
+      );
+      expect(
+        nbChangeBack.cells?.textContent?.single.document.uri,
+        'file:///cell.py',
+      );
+
+      final selector = NotebookDocumentSyncOptionsNotebookSelectorItem.notebook(
+        notebook: const .string('jupyter'),
+        cells: const [(language: 'python')],
+      );
+      final selectorBack =
+          NotebookDocumentSyncOptionsNotebookSelectorItem.fromJson(
+            selector.toJson(),
+          );
+      expect(selectorBack.asNotebook?.notebook.asString, 'jupyter');
+      expect(selectorBack.asNotebook?.cells?.single.language, 'python');
+    });
+
+    test('synchronous FutureOr handlers work with middleware', () async {
+      final controller = StreamChannelController<Object?>();
+      final seenNotifs = <String>[];
+      var middlewareCalls = 0;
+
+      final server = LspServer.fromJsonChannel(controller.local)
+        ..addMiddleware(
+          LspMiddleware.fromFunction((req, next) {
+            middlewareCalls++;
+            return next(req);
+          }),
+        )
+        ..general.onInitialize(
+          (params, context) =>
+              const InitializeResult(capabilities: ServerCapabilities()),
+        )
+        ..textDocument.onHover(
+          (params, context) => 'sync hover'.toMarkdownHover(),
+        )
+        ..textDocument.onDidOpen(
+          (params, context) => seenNotifs.add(params.textDocument.uri),
+        );
+      unawaited(server.listen());
+      addTearDown(server.close);
+
+      final client = LspClient.fromJsonChannel(controller.foreign);
+      addTearDown(client.close);
+
+      await client.start(capabilities: const ClientCapabilities());
+      client.server.textDocument.didOpen(
+        const DidOpenTextDocumentParams(
+          textDocument: TextDocumentItem(
+            uri: 'file:///sync.dart',
+            languageId: 'dart',
+            version: 1,
+            text: '',
+          ),
+        ),
+      );
+
+      final hover = await client.server.textDocument.hover(
+        const HoverParams(
+          textDocument: TextDocumentIdentifier(uri: 'file:///sync.dart'),
+          position: Position(line: 0, character: 0),
+        ),
+      );
+      expect(hover?.contents.asMarkupContent?.value, 'sync hover');
+      expect(seenNotifs, ['file:///sync.dart']);
+      expect(middlewareCalls, greaterThanOrEqualTo(3));
+    });
+
+    test(
+      'fused UTF-8 JSON decoder handles split multi-byte chunks, errors, and '
+      'direct ASCII Content-Length headers',
+      () async {
+        final incoming = StreamController<List<int>>();
+        final outgoing = StreamController<List<int>>();
+        final sender = LspByteStreamChannel.fromByteChannel(
+          StreamChannel<List<int>>(incoming.stream, outgoing.sink),
+        );
+        final receiver = LspByteStreamChannel.fromByteChannel(
+          StreamChannel<List<int>>(
+            outgoing.stream,
+            StreamController<List<int>>().sink,
+          ),
+        );
+        addTearDown(() async {
+          await sender.cleanup();
+          await receiver.cleanup();
+          await incoming.close();
+          await outgoing.close();
+        });
+
+        final events = <Object?>[];
+        final errors = <Object>[];
+        final done = Completer<void>();
+        receiver.channel.stream.listen(
+          (event) {
+            events.add(event);
+            if (events.length == 3 && !done.isCompleted) {
+              done.complete();
+            }
+          },
+          onError: errors.add,
+        );
+
+        // 1) Multi-byte UTF-8 Cyrillic + emoji split 1 byte at a time.
+        final payload = utf8.encode('{"msg":"Привет 🚀"}');
+        final frame1 = [
+          ...ascii.encode('Content-Length: ${payload.length}\r\n\r\n'),
+          ...payload,
+        ];
+        for (final b in frame1) {
+          outgoing.add([b]);
+        }
+
+        // 2) Invalid JSON followed by invalid UTF-8, then valid messages.
+        final badJson = ascii.encode('{bad');
+        outgoing
+          ..add(ascii.encode('Content-Length: ${badJson.length}\r\n\r\n'))
+          ..add(badJson)
+          ..add(ascii.encode('Content-Length: 2\r\n\r\n'))
+          ..add([0xff, 0xfe]);
+
+        // 3) Direct ASCII framing for 1-digit, ~2KB, and >64KB payloads.
+        sender.channel.sink
+          ..add(<String, Object?>{})
+          ..add(<String, Object?>{'data': 'x' * 2048});
+
+        await done.future.timeout(const Duration(seconds: 3));
+        expect(errors, hasLength(2));
+        expect(errors[0], isA<FormatException>());
+        expect(errors[1], isA<FormatException>());
+        expect((events[0]! as Map)['msg'], 'Привет 🚀');
+        expect(events[1], isEmpty);
+        expect((events[2]! as Map)['data'], 'x' * 2048);
+      },
+    );
+
+    test('lazy CancellationToken handles all lifecycle orders', () async {
+      // Cancel without ever accessing onCancelled.
+      final t1 = CancellationToken()
+        ..cancel()
+        ..dispose();
+      expect(t1.isCancelled, isTrue);
+      expect(await t1.onCancelled.isEmpty, isTrue);
+
+      // Subscribe before cancel.
+      final t2 = CancellationToken();
+      final fired = Completer<void>();
+      t2.onCancelled.listen((_) => fired.complete());
+      t2.cancel();
+      await fired.future.timeout(const Duration(seconds: 2));
+      t2.dispose();
+
+      // Access onCancelled after dispose without cancel.
+      final t3 = CancellationToken()..dispose();
+      expect(await t3.onCancelled.isEmpty, isTrue);
+    });
+
+    test('outgoing request timeout cleans up pending request entry', () async {
+      final controller = StreamChannelController<Object?>();
+      final server = LspServer.fromJsonChannel(controller.local)
+        ..general.onInitialize(
+          (params, context) =>
+              const InitializeResult(capabilities: ServerCapabilities()),
+        )
+        ..textDocument.onHover((params, context) async {
+          await context.cancellationToken.onCancelled.first;
+          throw LspException.requestCancelled('cancelled');
+        });
+      unawaited(server.listen());
+      addTearDown(server.close);
+
+      final client = LspClient.fromJsonChannel(controller.foreign);
+      addTearDown(client.close);
+
+      await client.start(capabilities: const ClientCapabilities());
+      await expectLater(
+        client.server.textDocument.hover(
+          const HoverParams(
+            textDocument: TextDocumentIdentifier(uri: 'file:///slow.dart'),
+            position: Position(line: 0, character: 0),
+          ),
+          timeout: const Duration(milliseconds: 50),
+        ),
+        throwsA(
+          isA<LspException>().having(
+            (e) => e.code,
+            'code',
+            LspErrorCodes.requestCancelled,
+          ),
+        ),
+      );
+      expect(client.connection.pendingOutgoingRequestCount, 0);
+    });
+
+    test(
+      'duplicate in-flight incoming request id is rejected without disrupting '
+      'the active request',
+      () async {
+        final incoming = StreamController<Object?>();
+        final outgoing = StreamController<Object?>.broadcast();
+        final conn = LspConnection(
+          StreamChannel<Object?>(incoming.stream, outgoing.sink),
+        );
+        final releaseFirst = Completer<void>();
+        final firstStarted = Completer<void>();
+        conn
+          ..registerRequestHandler(
+            RequestMethod.initialize,
+            (params, context) => <String, Object?>{
+              'capabilities': <String, Object?>{},
+            },
+          )
+          ..registerRequestHandler(RequestMethod.hover, (p, context) async {
+            if (!firstStarted.isCompleted) {
+              firstStarted.complete();
+            }
+            await releaseFirst.future;
+            return context.cancellationToken.isCancelled
+                ? 'cancelled'
+                : {'contents': 'ok'};
+          });
+        unawaited(conn.listen());
+        addTearDown(() async {
+          await conn.close();
+          await incoming.close();
+          await outgoing.close();
+        });
+
+        final responses = <Map<String, Object?>>[];
+        outgoing.stream.listen((e) {
+          responses.add(e! as Map<String, Object?>);
+        });
+
+        incoming.add({
+          'jsonrpc': '2.0',
+          'id': 1,
+          'method': 'initialize',
+          'params': {'capabilities': <String, Object?>{}},
+        });
+        await Future<void>.delayed(Duration.zero);
+
+        incoming.add({
+          'jsonrpc': '2.0',
+          'id': 42,
+          'method': 'textDocument/hover',
+          'params': {
+            'textDocument': {'uri': 'file:///a.dart'},
+            'position': {'line': 0, 'character': 0},
+          },
+        });
+        await firstStarted.future.timeout(const Duration(seconds: 2));
+
+        // Duplicate id 42 while first request 42 is still in flight.
+        incoming.add({
+          'jsonrpc': '2.0',
+          'id': 42,
+          'method': 'textDocument/hover',
+          'params': {
+            'textDocument': {'uri': 'file:///a.dart'},
+            'position': {'line': 0, 'character': 0},
+          },
+        });
+        await Future<void>.delayed(Duration.zero);
+
+        final dupError = responses.lastWhere((m) => m['id'] == 42);
+        expect(
+          (dupError['error']! as Map)['code'],
+          LspErrorCodes.invalidRequest,
+        );
+        expect(conn.activeRequestCount, 1);
+
+        releaseFirst.complete();
+        await Future<void>.delayed(Duration.zero);
+        expect(conn.activeRequestCount, 0);
+        final firstOk = responses.lastWhere(
+          (m) => m['id'] == 42 && m.containsKey('result'),
+        );
+        expect((firstOk['result']! as Map)['contents'], 'ok');
+      },
+    );
+
+    test(
+      'client shutdown failure reverts client state to initialized',
+      () async {
+        final controller = StreamChannelController<Object?>();
+        final server = LspServer.fromJsonChannel(controller.local)
+          ..general.onInitialize(
+            (params, context) =>
+                const InitializeResult(capabilities: ServerCapabilities()),
+          )
+          ..general.onShutdown((context) {
+            throw LspException.internalError('shutdown failed');
+          });
+        unawaited(server.listen());
+        addTearDown(server.close);
+
+        final client = LspClient.fromJsonChannel(controller.foreign);
+        addTearDown(client.close);
+
+        await client.start(capabilities: const ClientCapabilities());
+        expect(client.state, LspState.initialized);
+
+        await expectLater(
+          client.server.general.shutdown(),
+          throwsA(
+            isA<LspException>().having(
+              (e) => e.code,
+              'code',
+              LspErrorCodes.internalError,
+            ),
+          ),
+        );
+        expect(client.state, LspState.initialized);
+      },
+    );
+
+    test(
+      'expanded CapabilitiesInferer, LspEndpoint custom methods, and '
+      'model_extensions work end-to-end',
+      () async {
+        final controller = StreamChannelController<Object?>();
+        final server = LspServer.fromJsonChannel(controller.local)
+          ..general.onInitialize(
+            (params, context) =>
+                const InitializeResult(capabilities: ServerCapabilities()),
+          )
+          ..textDocument.onCompletion((p, c) => CompletionResult.nullValue())
+          ..completionItem.onResolve((p, c) => p)
+          ..textDocument.onCodeAction((p, c) => null)
+          ..codeAction.onResolve((p, c) => p)
+          ..textDocument.onCodeLens((p, c) => null)
+          ..codeLens.onResolve((p, c) => p)
+          ..textDocument.onDocumentLink((p, c) => null)
+          ..documentLink.onResolve((p, c) => p)
+          ..textDocument.onInlayHint((p, c) => null)
+          ..inlayHint.onResolve((p, c) => p)
+          ..workspace.onSymbol((p, c) => SymbolResult.nullValue())
+          ..workspaceSymbol.onResolve((p, c) => p)
+          ..textDocument.onRename((p, c) => null)
+          ..textDocument.onPrepareRename((p, c) => null)
+          ..workspace.onDiagnostic(
+            (p, c) => const WorkspaceDiagnosticReport(items: []),
+          )
+          ..workspace.onWillCreateFiles((p, c) => null)
+          ..workspace.onDidDeleteFiles((p, c) {})
+          ..textDocument.onWillSave((p, c) {})
+          ..textDocument.onWillSaveWaitUntil((p, c) => null)
+          ..textDocument.onDidSave((p, c) {})
+          ..workspace.onExecuteCommand((p, c) => null)
+          ..onCustomRequest(
+            'custom/ping',
+            (params, context) => {'echo': params},
+          );
+
+        final caps = server.inferCapabilities(executeCommands: ['my.cmd']);
+        expect(caps.completionProvider?.resolveProvider, isTrue);
+        expect(
+          caps.codeActionProvider?.asCodeActionOptions?.resolveProvider,
+          isTrue,
+        );
+        expect(caps.codeLensProvider?.resolveProvider, isTrue);
+        expect(caps.documentLinkProvider?.resolveProvider, isTrue);
+        expect(
+          caps.inlayHintProvider?.asInlayHintOptions?.resolveProvider,
+          isTrue,
+        );
+        expect(
+          caps
+              .workspaceSymbolProvider
+              ?.asWorkspaceSymbolOptions
+              ?.resolveProvider,
+          isTrue,
+        );
+        expect(caps.renameProvider?.asRenameOptions?.prepareProvider, isTrue);
+        expect(
+          caps.diagnosticProvider?.asDiagnosticOptions?.workspaceDiagnostics,
+          isTrue,
+        );
+        expect(caps.workspace?.fileOperations?.willCreate, isNotNull);
+        expect(caps.workspace?.fileOperations?.didDelete, isNotNull);
+        expect(caps.workspace?.fileOperations?.didCreate, isNull);
+        expect(caps.workspace?.fileOperations?.willRename, isNull);
+        expect(caps.executeCommandProvider?.commands, ['my.cmd']);
+        final sync = caps.textDocumentSync?.asTextDocumentSyncOptions;
+        expect(sync?.willSave, isTrue);
+        expect(sync?.willSaveWaitUntil, isTrue);
+        expect(sync?.save?.asBool, isTrue);
+
+        expect(
+          const LSPMethod.custom('x'),
+          equals(const CustomLspMethod('x')),
+        );
+        expect(const CustomLspMethod('x').toString(), 'CustomLspMethod(x)');
+
+        final progressReceived = <ProgressParams>[];
+        final client = LspClient.fromJsonChannel(controller.foreign)
+          ..general.onProgress((params, context) {
+            progressReceived.add(params);
+          });
+        final customNotif = Completer<Object?>();
+        client.onCustomNotification('custom/event', (params, context) {
+          customNotif.complete(params);
+        });
+
+        unawaited(server.listen());
+        addTearDown(server.close);
+        addTearDown(client.close);
+
+        await client.start(capabilities: const ClientCapabilities());
+        final pong = await client.sendCustomRequest(
+          'custom/ping',
+          params: 'hi',
+        );
+        expect(pong, {'echo': 'hi'});
+
+        server.sendCustomNotification('custom/event', {'ok': true});
+        expect(await customNotif.future, {'ok': true});
+
+        const token = ProgressToken.string('job-1');
+        server.client
+          ..beginProgress(token, title: 'Indexing', percentage: 0)
+          ..reportProgress(token, message: 'half', percentage: 50)
+          ..endProgress(token, message: 'done');
+        await Future<void>.delayed(Duration.zero);
+        expect(progressReceived, hasLength(3));
+        expect(progressReceived[0].asWorkDoneBegin?.title, 'Indexing');
+        expect(progressReceived[1].asWorkDoneReport?.percentage, 50);
+        expect(progressReceived[2].asWorkDoneEnd?.message, 'done');
+
+        const p1 = Position(line: 1, character: 2);
+        const p2 = Position(line: 1, character: 5);
+        const p3 = Position(line: 2, character: 0);
+        expect(p1 < p2, isTrue);
+        expect(p2 <= p3, isTrue);
+        expect(p3 > p2, isTrue);
+        expect(p1 >= p1, isTrue);
+        expect(p1.compareTo(p1), 0);
+
+        const r1 = Range(start: p1, end: p2);
+        const r2 = Range(start: p1, end: p3);
+        const collapsed = Range(start: p1, end: p1);
+        expect(collapsed.isCollapsed, isTrue);
+        expect(r1.isCollapsed, isFalse);
+        expect(r1.contains(const Position(line: 1, character: 3)), isTrue);
+        expect(r2.containsRange(r1), isTrue);
+        expect(r1.overlaps(r2), isTrue);
+        expect(
+          'plain'.toPlainTextHover().contents.asMarkupContent?.value,
+          'plain',
+        );
       },
     );
   });

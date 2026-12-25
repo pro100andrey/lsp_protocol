@@ -15,11 +15,11 @@ import 'middleware.dart';
 
 /// Signature for multicast notification handlers.
 typedef LspNotificationHandler =
-    Future<void> Function(Object? params, LspRequest context);
+    FutureOr<void> Function(Object? params, LspRequest context);
 
 /// Signature for request handlers.
 typedef LspRequestHandler =
-    Future<Object?> Function(Object? params, LspRequest context);
+    FutureOr<Object?> Function(Object? params, LspRequest context);
 
 /// Low-level LSP connection backed by an internal JSON-RPC 2.0 peer.
 ///
@@ -74,7 +74,7 @@ final class LspConnection {
     // treated as unknown notifications and can still be observed if needed.
     registerNotificationHandler(
       NotificationMethod.cancelRequest,
-      (params, context) async {},
+      (params, context) {},
     );
   }
 
@@ -211,6 +211,10 @@ final class LspConnection {
   @visibleForTesting
   int get activeRequestCount => _activeCancellations.length;
 
+  /// Number of pending outgoing requests awaiting a peer response.
+  @visibleForTesting
+  int get pendingOutgoingRequestCount => _peer.pendingOutgoingRequestCount;
+
   void _cancelRequest(Object id) {
     _activeCancellations[id]?.cancel();
   }
@@ -257,19 +261,25 @@ final class LspConnection {
     final methodStr = method.value;
     _registeredMethods.add(method);
 
-    final entry = _notificationHandlers.putIfAbsent(
-      methodStr,
-      () => (method: method, handlers: []),
+    final entry = _notificationHandlers[methodStr];
+    _notificationHandlers[methodStr] = (
+      method: method,
+      handlers: entry == null ? [handler] : [...entry.handlers, handler],
     );
-    entry.handlers.add(handler);
 
     return () {
       final current = _notificationHandlers[methodStr];
       if (current != null) {
-        current.handlers.remove(handler);
-        if (current.handlers.isEmpty) {
+        final next = List<LspNotificationHandler>.of(current.handlers)
+          ..remove(handler);
+        if (next.isEmpty) {
           _notificationHandlers.remove(methodStr);
           _registeredMethods.remove(method);
+        } else {
+          _notificationHandlers[methodStr] = (
+            method: current.method,
+            handlers: next,
+          );
         }
       }
     };
@@ -289,6 +299,11 @@ final class LspConnection {
 
     final method = entry.method;
     final handler = entry.handler;
+    if (_activeCancellations.containsKey(requestId)) {
+      throw LspException.invalidRequest(
+        'Duplicate in-flight request id: $requestId',
+      );
+    }
     final token = CancellationToken();
     _activeCancellations[requestId] = token;
 
@@ -328,7 +343,10 @@ final class LspConnection {
             requestId: requestId,
             context: context,
           );
-          return runner(request, (req) => handler(req.params, context));
+          return runner(
+            request,
+            (req) => Future<Object?>.sync(() => handler(req.params, context)),
+          );
         },
         zoneValues: {#cancellationToken: token},
       );
@@ -349,7 +367,9 @@ final class LspConnection {
       }
       rethrow;
     } finally {
-      _activeCancellations.remove(requestId);
+      if (identical(_activeCancellations[requestId], token)) {
+        _activeCancellations.remove(requestId);
+      }
       token.dispose();
     }
   }
@@ -364,7 +384,9 @@ final class LspConnection {
     }
 
     final method = entry.method;
-    final handlers = List<LspNotificationHandler>.of(entry.handlers);
+    // Copy-on-write lists in _notificationHandlers mean we can iterate
+    // entry.handlers directly without copying on the hot path.
+    final handlers = entry.handlers;
     final context = LspRequest(
       method: methodStr,
       cancellationToken: CancellationToken.noop,
@@ -485,6 +507,7 @@ final class LspConnection {
           : await responseFuture.timeout(
               timeout,
               onTimeout: () {
+                _peer.abandonRequest(id);
                 _sendCancel(id);
                 throw LspException.requestCancelled(
                   'Request $method timed out after $timeout',
@@ -499,6 +522,8 @@ final class LspConnection {
     } on Object {
       if (isClientInit && _state == .initializing) {
         _state = .uninitialized;
+      } else if (isClientShutdown && _state == .shuttingDown) {
+        _state = .initialized;
       }
       rethrow;
     } finally {

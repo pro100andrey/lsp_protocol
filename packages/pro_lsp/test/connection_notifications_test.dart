@@ -20,7 +20,7 @@ void main() {
     setUp(() {
       h.connection.registerRequestHandler(
         RequestMethod.hover,
-        (params, context) async => null,
+        (params, context) => null,
       );
     });
 
@@ -28,7 +28,7 @@ void main() {
       final seen = <Object?>[];
       h.connection.registerNotificationHandler(
         NotificationMethod.didChangeConfiguration,
-        (params, context) async => seen.add(params),
+        (params, context) => seen.add(params),
       );
 
       await h.initialize();
@@ -47,7 +47,7 @@ void main() {
       for (var i = 0; i < 3; i++) {
         h.connection.registerNotificationHandler(
           NotificationMethod.didChangeConfiguration,
-          (params, context) async => order.add(i),
+          (params, context) => order.add(i),
         );
       }
 
@@ -62,12 +62,12 @@ void main() {
       final seen = <String>[];
       h.connection.registerNotificationHandler(
         NotificationMethod.didChangeConfiguration,
-        (params, context) async => seen.add('first'),
+        (params, context) => seen.add('first'),
       );
       // The second registration returns the multicast-list unregister closure.
       final removeSecond = h.connection.registerNotificationHandler(
         NotificationMethod.didChangeConfiguration,
-        (params, context) async => seen.add('second'),
+        (params, context) => seen.add('second'),
       );
 
       removeSecond();
@@ -82,7 +82,7 @@ void main() {
     test('removing the last handler clears the method registration', () {
       final remove = h.connection.registerNotificationHandler(
         NotificationMethod.didChangeConfiguration,
-        (params, context) async {},
+        (params, context) {},
       );
       expect(
         h.connection.registeredMethods,
@@ -112,7 +112,7 @@ void main() {
         )
         ..registerNotificationHandler(
           NotificationMethod.didChangeConfiguration,
-          (params, context) async => seen.add('second'),
+          (params, context) => seen.add('second'),
         );
 
       await h.initialize();
@@ -136,7 +136,7 @@ void main() {
         )
         ..registerNotificationHandler(
           NotificationMethod.didChangeConfiguration,
-          (params, context) async {},
+          (params, context) {},
         );
 
       await h.initialize();
@@ -166,7 +166,7 @@ void main() {
           )
           ..registerNotificationHandler(
             NotificationMethod.didChangeConfiguration,
-            (params, context) async => seen.add('second'),
+            (params, context) => seen.add('second'),
           );
 
         await h.initialize();

@@ -67,6 +67,8 @@ final class _Parser {
   static const _kInitialBufferSize = 4096; // 4KB
   static const _kMaxRetainedBufferSize = 64 * 1024; // 64KB
 
+  static final _jsonUtf8Decoder = utf8.decoder.fuse(json.decoder);
+  final _jsonSink = _JsonValueSink();
   final _streamCtl = StreamController<Object?>();
   Stream<Object?> get stream => _streamCtl.stream;
 
@@ -79,7 +81,10 @@ final class _Parser {
 
   late StreamSubscription<List<int>> _subscription;
 
-  Future<void> close() => _subscription.cancel();
+  Future<void> close() {
+    _jsonSink.close();
+    return _subscription.cancel();
+  }
 
   void _handleChunk(List<int> chunk) {
     if (chunk.isEmpty) {
@@ -141,13 +146,20 @@ final class _Parser {
         }
 
         try {
-          final bodyStr = utf8.decoder.convert(
-            _buffer,
-            _readIndex,
-            _readIndex + _contentLength,
-          );
-          _streamCtl.add(jsonDecode(bodyStr));
+          (_jsonUtf8Decoder.startChunkedConversion(_jsonSink)
+                as ByteConversionSink)
+            ..addSlice(
+              _buffer,
+              _readIndex,
+              _readIndex + _contentLength,
+              false,
+            )
+            ..close();
+          final decoded = _jsonSink.value;
+          _jsonSink.value = null;
+          _streamCtl.add(decoded);
         } on FormatException catch (e, st) {
+          _jsonSink.value = null;
           _streamCtl.addError(e, st);
         }
 
@@ -288,29 +300,80 @@ final class _Parser {
 
 // Outgoing — Content-Length writer
 
+final class _JsonValueSink implements Sink<Object?> {
+  Object? value;
+
+  @override
+  void add(Object? data) {
+    value = data;
+  }
+
+  @override
+  void close() {}
+}
+
 final class _LspMessageSink implements StreamSink<Object?> {
   _LspMessageSink(this._byteSink, {this.onClosed});
 
-  static const int _kSingleFrameCopyLimit = 64 * 1024; // 64KB
+  static const _kSingleFrameCopyLimit = 64 * 1024; // 64KB
+  // ASCII bytes for 'Content-Length: ' (16 bytes) and '\r\n\r\n' (4 bytes).
+  static const _kHeaderPrefix = [
+    67, 111, 110, 116, 101, 110, 116, 45, // Content-
+    76, 101, 110, 103, 116, 104, 58, 32, // Length:
+  ];
+  static const _kHeaderOverhead = 20; // 16 prefix + 4 CRLFCRLF
 
   final StreamSink<List<int>> _byteSink;
   final FutureOr<void> Function()? onClosed;
   static final _encoder = JsonUtf8Encoder();
 
+  static int _digitCount(int value) {
+    var count = 1;
+    var n = value;
+    while (n >= 10) {
+      n ~/= 10;
+      count++;
+    }
+    return count;
+  }
+
+  static void _writeHeader(Uint8List target, int contentLength, int digits) {
+    for (var i = 0; i < _kHeaderPrefix.length; i++) {
+      target[i] = _kHeaderPrefix[i];
+    }
+    var n = contentLength;
+    for (
+      var i = _kHeaderPrefix.length + digits - 1;
+      i >= _kHeaderPrefix.length;
+      i--
+    ) {
+      target[i] = 48 + (n % 10);
+      n ~/= 10;
+    }
+    final end = _kHeaderPrefix.length + digits;
+    target[end] = 13; // \r
+    target[end + 1] = 10; // \n
+    target[end + 2] = 13; // \r
+    target[end + 3] = 10; // \n
+  }
+
   @override
   void add(Object? event) {
     final body = _encoder.convert(event);
-    final headerBytes = ascii.encode('Content-Length: ${body.length}\r\n\r\n');
+    final digits = _digitCount(body.length);
+    final headerLen = _kHeaderOverhead + digits;
     if (body.length <= _kSingleFrameCopyLimit) {
-      final frame = Uint8List(headerBytes.length + body.length)
-        ..setAll(0, headerBytes)
-        ..setAll(headerBytes.length, body);
+      final frame = Uint8List(headerLen + body.length);
+      _writeHeader(frame, body.length, digits);
+      frame.setRange(headerLen, headerLen + body.length, body);
       _byteSink.add(frame);
     } else {
       // Avoid allocating and copying a second multi-MB buffer just to prepend
       // the short ASCII Content-Length header.
+      final header = Uint8List(headerLen);
+      _writeHeader(header, body.length, digits);
       _byteSink
-        ..add(headerBytes)
+        ..add(header)
         ..add(body);
     }
   }

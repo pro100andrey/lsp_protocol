@@ -181,7 +181,7 @@ void main() {
     LspServer makeServer(StreamChannel<List<int>> channel) =>
         LspServer.fromChannel(channel)
           ..general.onInitialize(
-            (p, c) async =>
+            (p, c) =>
                 const InitializeResult(capabilities: ServerCapabilities()),
           );
 
@@ -218,7 +218,7 @@ void main() {
       final controller = StreamChannelController<List<int>>();
       var called = false;
       final server = makeServer(controller.local)
-        ..general.onShutdown((c) async {
+        ..general.onShutdown((c) {
           called = true;
         });
       final client = LspClient.fromChannel(controller.foreign);

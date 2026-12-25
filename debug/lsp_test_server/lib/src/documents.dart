@@ -63,7 +63,7 @@ final class TextDocumentManager extends LspFeature {
 
     _registrations
       ..add(
-        server.textDocument.onDidOpen((params, context) async {
+        server.textDocument.onDidOpen((params, context) {
           final item = params.textDocument;
           final doc = LspDocument(
             uri: item.uri,
@@ -76,7 +76,7 @@ final class TextDocumentManager extends LspFeature {
         }),
       )
       ..add(
-        server.textDocument.onDidChange((params, context) async {
+        server.textDocument.onDidChange((params, context) {
           final uri = params.textDocument.uri;
           final changes = params.contentChanges;
           if (changes.isEmpty) {
@@ -128,7 +128,7 @@ final class TextDocumentManager extends LspFeature {
         }),
       )
       ..add(
-        server.textDocument.onDidClose((params, context) async {
+        server.textDocument.onDidClose((params, context) {
           final doc = _documents.remove(params.textDocument.uri);
           if (doc != null) {
             _didCloseController.add(doc);

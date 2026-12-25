@@ -12,6 +12,7 @@ export '../connection/cancellation_token.dart';
 export '../connection/lsp_request.dart';
 export '../connection/lsp_state.dart';
 export '../connection/middleware.dart' hide composeMiddlewares;
+export '../extensions/model_extensions.dart';
 export '../generated/server/server_api.dart';
 export 'capabilities_inferer.dart';
 export 'lsp_feature.dart';
@@ -165,10 +166,10 @@ final class LspServer extends LspEndpoint {
   void _ensureLifecycleDefaults() {
     final registered = connection.registeredMethods;
     if (!registered.contains(RequestMethod.shutdown)) {
-      general.onShutdown((context) async {});
+      general.onShutdown((context) {});
     }
     if (!registered.contains(NotificationMethod.exit)) {
-      general.onExit((context) async {});
+      general.onExit((context) {});
     }
   }
 

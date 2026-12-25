@@ -157,6 +157,13 @@ extension ResolvedTypeCodegenX on ResolvedType {
         capSuffix,
         isErasedElement: true,
       ),
+      InlineRecord() => _castListBlock(
+        val,
+        refer(elName),
+        (e) => _decodeNestedValue(element, e, ctx),
+        capSuffix,
+        isErasedElement: true,
+      ),
       _ => refer('is$capSuffix').conditional(
         val
             .asA(refer('List'))
@@ -191,20 +198,18 @@ extension ResolvedTypeCodegenX on ResolvedType {
 
   Expression _listMapExpr(
     Expression val,
-    Expression Function(Expression e) convert,
-  ) => val
-      .asA(refer('List'))
-      .property('map')
-      .call([
-        Method(
-          (m) => m
-            ..lambda = true
-            ..requiredParameters.add(.new((p) => p..name = 'e'))
-            ..body = convert(refer('e')).code,
-        ).closure,
-      ])
-      .property('toList')
-      .call([]);
+    Expression Function(Expression e) convert, {
+    int depth = 0,
+  }) {
+    final emitter = DartEmitter.scoped(useNullSafetySyntax: true);
+    final loopVar = depth == 0 ? 'e' : 'e$depth';
+    final valCode = val.accept(emitter).toString();
+    final castVal = val is Reference
+        ? '$valCode as List'
+        : '($valCode) as List';
+    final bodyCode = convert(refer(loopVar)).accept(emitter).toString();
+    return CodeExpression(Code('[for (final $loopVar in $castVal) $bodyCode]'));
+  }
 
   /// Recursively decodes a single nested JSON value [expr] into [type].
   Expression _decodeNestedValue(
@@ -212,6 +217,7 @@ extension ResolvedTypeCodegenX on ResolvedType {
     Expression expr,
     CodegenContext ctx, {
     bool optional = false,
+    int depth = 0,
   }) {
     final isNullable = optional || type is NullableType;
     final actual = type.nonNull;
@@ -267,7 +273,11 @@ extension ResolvedTypeCodegenX on ResolvedType {
           when ctx.enumMap[ref.name]?.supportsCustomValues ?? false =>
         wrapNullable(refer(ref.name).newInstanceNamed('fromJson', [expr])),
       ListType(:final element) => wrapNullable(
-        _listMapExpr(expr, (e) => _decodeNestedValue(element, e, ctx)),
+        _listMapExpr(
+          expr,
+          (e) => _decodeNestedValue(element, e, ctx, depth: depth + 1),
+          depth: depth + 1,
+        ),
       ),
       InlineRecord(:final fields) => (() {
         final emitter = DartEmitter();
@@ -278,6 +288,7 @@ extension ResolvedTypeCodegenX on ResolvedType {
               expr.asA(jsonMapRef).index(literalString(f.name)),
               ctx,
               optional: f.optional,
+              depth: depth,
             ).accept(emitter)}',
         ];
         return wrapNullable(CodeExpression(Code('(${fieldStrs.join(', ')})')));
@@ -363,7 +374,14 @@ extension ResolvedTypeCodegenX on ResolvedType {
     UnionType() => 'Object',
     TupleType(:final items) => '(${items.map(dartTypeName).join(', ')})',
     StringLiteralType() => 'String',
-    InlineRecord() => 'Object',
+    InlineRecord(:final fields) =>
+      fields.isEmpty
+          ? 'Object'
+          : '({${fields.map((f) {
+              final t = dartTypeName(f.type);
+              final opt = f.optional && !t.endsWith('?') ? '?' : '';
+              return '$t$opt ${f.name}';
+            }).join(', ')}})',
   };
 }
 

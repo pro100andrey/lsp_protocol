@@ -43,7 +43,7 @@ void main() {
 
         h.connection.registerRequestHandler(
           RequestMethod.hover,
-          (params, context) async => <String, dynamic>{'contents': 'ok'},
+          (params, context) => <String, dynamic>{'contents': 'ok'},
         );
         await h.sendRequest(
           200,

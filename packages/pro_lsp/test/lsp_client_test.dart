@@ -12,7 +12,7 @@ void main() {
         final controller = StreamChannelController<List<int>>();
         final server = LspServer.fromChannel(controller.local)
           ..general.onInitialize(
-            (params, context) async => const InitializeResult(
+            (params, context) => const InitializeResult(
               capabilities: ServerCapabilities(hoverProvider: .bool(true)),
               serverInfo: (name: 'test-server', version: '1.0.0'),
             ),
@@ -40,8 +40,7 @@ void main() {
       final controller = StreamChannelController<List<int>>();
       final server = LspServer.fromChannel(controller.local)
         ..general.onInitialize(
-          (params, context) async =>
-              throw LspException.internalError('init refused'),
+          (params, context) => throw LspException.internalError('init refused'),
         );
       unawaited(server.listen());
       addTearDown(server.close);
@@ -69,7 +68,7 @@ void main() {
         final controller = StreamChannelController<List<int>>();
         final server = LspServer.fromChannel(controller.local)
           ..general.onInitialize(
-            (params, context) async =>
+            (params, context) =>
                 const InitializeResult(capabilities: ServerCapabilities()),
           );
         unawaited(server.listen());
@@ -77,7 +76,7 @@ void main() {
 
         final received = Completer<PublishDiagnosticsParams>();
         final client = LspClient.fromChannel(controller.foreign)
-          ..textDocument.onPublishDiagnostics((params, context) async {
+          ..textDocument.onPublishDiagnostics((params, context) {
             received.complete(params);
           });
 
@@ -107,7 +106,7 @@ void main() {
       final controller = StreamChannelController<List<int>>();
       final server = LspServer.fromChannel(controller.local)
         ..general.onInitialize(
-          (params, context) async =>
+          (params, context) =>
               const InitializeResult(capabilities: ServerCapabilities()),
         );
       unawaited(server.listen());
