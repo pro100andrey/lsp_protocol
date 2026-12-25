@@ -1,11 +1,11 @@
 import 'dart:async';
 
-import '../connection/lsp_exception.dart';
+import 'lsp_exception.dart';
 
 /// A token that signals cancellation to an asynchronous operation.
 ///
-/// Used in LSP to support the `$ /cancelRequest` notification. When a client
-/// sends a cancellation request, the associated [CancellationToken] is
+/// Used in LSP to support the `$/cancelRequest` notification. When a peer
+/// sends a cancellation notification, the associated [CancellationToken] is
 /// cancelled, allowing long-running handlers to check [isCancelled] or call
 /// [throwIfCancelled] to abort early.
 ///
@@ -31,12 +31,11 @@ import '../connection/lsp_exception.dart';
 /// }
 /// ```
 ///
-/// Tokens are created per-request by the handler registration logic
-/// and stored in the current [Zone] via [CancellationToken.current]
-/// for easy access.
+/// Tokens are created per-request by the connection dispatch logic and stored
+/// in the current [Zone] via [CancellationToken.current] for easy access.
 abstract final class CancellationToken {
   /// Creates a new cancellation token for a request.
-  factory CancellationToken() = DefaultCancellationToken;
+  factory CancellationToken() = _DefaultCancellationToken;
 
   /// No-op token for notifications that don't support cancellation.
   static final CancellationToken noop = _NoopCancellationToken._();
@@ -62,13 +61,13 @@ abstract final class CancellationToken {
   ///
   /// Must be called when the token is no longer needed to prevent resource
   /// leaks. In the LSP connection, this is done automatically in the `finally`
-  /// block of the handler registration.
+  /// block of the request dispatcher.
   void dispose();
 
   /// Throws an [LspException.requestCancelled] if [cancel] has been called.
   ///
   /// Use this at natural abort points in long-running operations to respect
-  /// cancellation requests from the client. When thrown, the exception
+  /// cancellation requests from the peer. When thrown, the exception
   /// propagates through the middleware chain and is handled by the LSP
   /// error handler.
   ///
@@ -95,7 +94,7 @@ abstract final class CancellationToken {
 }
 
 /// Default implementation of [CancellationToken].
-final class DefaultCancellationToken implements CancellationToken {
+final class _DefaultCancellationToken implements CancellationToken {
   var _isCancelled = false;
 
   final _onCancelled = StreamController<void>.broadcast();

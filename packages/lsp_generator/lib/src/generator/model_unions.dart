@@ -1,34 +1,28 @@
 part of 'model_generator.dart';
 
 /// Extension providing union type generation capabilities for [ModelGenerator],
-/// including sealed union and inline union extension types.
+/// including variant constructors, safe type-check/cast getters, and
+/// exhaustive `when` / `maybeWhen` matching.
 extension ModelGeneratorUnions on ModelGenerator {
-  /// Builds an extension type for a [UnionType], including representation
-  /// declaration, fromJson factory, variant constructors, toJson method,
-  /// and type-check/getter methods for each variant.
   Spec _buildExtensionTypeUnion(
     String name,
     UnionType ut, {
     String? deprecated,
     List<String> docs = const [],
   }) => ExtensionType((b) {
-    final hasNull = ut.items.any(
-      (item) => item is DartCoreType && item.dartName == 'Null',
-    );
-
+    final hasNull = CodegenContext.unionHasNull(ut);
     final representationType = hasNull ? refer('Object?') : refer('Object');
+    final variants = _resolveVariants(ut, name);
 
     _addExtensionTypeStructure(b, name, representationType, deprecated);
     _addExtensionTypeAnnotations(b, docs, deprecated);
     _addExtensionTypeFromJson(b, name, representationType, deprecated);
-    _addExtensionTypeVariantConstructors(b, name, ut, deprecated);
+    _addExtensionTypeVariantConstructors(b, name, variants, deprecated);
     _addExtensionTypeToJson(b, representationType);
-    _addExtensionTypeVariantGetters(b, name, ut, representationType);
+    _addExtensionTypeVariantGetters(b, name, ut, variants, representationType);
+    _addExtensionTypeWhenMethods(b, name, variants, deprecated);
   });
 
-  /// Adds the extension type structure: name, constant flag, primary
-  /// constructor name, and representation declaration with optional
-  /// deprecation.
   void _addExtensionTypeStructure(
     ExtensionTypeBuilder b,
     String name,
@@ -51,7 +45,6 @@ extension ModelGeneratorUnions on ModelGenerator {
       },
     );
 
-  /// Adds documentation and deprecation annotations to the extension type.
   void _addExtensionTypeAnnotations(
     ExtensionTypeBuilder b,
     List<String> docs,
@@ -63,8 +56,6 @@ extension ModelGeneratorUnions on ModelGenerator {
     }
   }
 
-  /// Adds a `fromJson` factory constructor that redirects to the private
-  /// primary constructor.
   void _addExtensionTypeFromJson(
     ExtensionTypeBuilder b,
     String name,
@@ -95,42 +86,31 @@ extension ModelGeneratorUnions on ModelGenerator {
     ),
   );
 
-  /// Adds variant constructors for each unique union member, handling both
-  /// simple types and inline records.
   void _addExtensionTypeVariantConstructors(
     ExtensionTypeBuilder b,
     String name,
-    UnionType ut,
+    List<_UnionVariant> variants,
     String? deprecated,
   ) {
-    final uniqueItems = _getUniqueItems(ut, name);
+    for (final v in variants) {
+      final isNullType =
+          v.type is DartCoreType && (v.type as DartCoreType).dartName == 'Null';
 
-    for (final item in uniqueItems) {
-      final suffix = _variantSuffix(item, name);
-      var constructorName = toLowerCamelCase(suffix);
-      if (reservedDartKeywords.contains(constructorName)) {
-        constructorName = '${constructorName}Value';
-      }
-
-      final isNullType = item is DartCoreType && item.dartName == 'Null';
-
-      if (item case InlineRecord(:final fields)) {
+      if (v.type case InlineRecord(:final fields)) {
         b.constructors.add(
           _buildInlineRecordConstructor(
-            b,
             name,
             fields,
-            constructorName,
+            v.memberName,
             deprecated,
           ),
         );
       } else {
         b.constructors.add(
           _buildVariantConstructor(
-            b,
             name,
-            item,
-            constructorName,
+            v.type,
+            v.memberName,
             isNullType,
             deprecated,
           ),
@@ -139,10 +119,7 @@ extension ModelGeneratorUnions on ModelGenerator {
     }
   }
 
-  /// Builds a factory constructor for an inline record variant, creating
-  /// named parameters from record fields and mapping them to a JSON map.
   Constructor _buildInlineRecordConstructor(
-    ExtensionTypeBuilder b,
     String name,
     List<ResolvedProperty> fields,
     String constructorName,
@@ -155,7 +132,6 @@ extension ModelGeneratorUnions on ModelGenerator {
       b.annotations.add(refer('Deprecated').call([literalString(deprecated)]));
     }
 
-    // Add named parameters: required first, then optional.
     final sortedFields = sortByRequired(fields, (f) => !f.optional);
     for (final f in sortedFields) {
       b.optionalParameters.add(
@@ -188,10 +164,7 @@ extension ModelGeneratorUnions on ModelGenerator {
       ..body = Code("$constructorPrefix({\n${mapEntries.join(',\n')}\n})");
   });
 
-  /// Builds a factory constructor for a non-record union variant, handling
-  /// both simple redirects and complex wire transformations.
   Constructor _buildVariantConstructor(
-    ExtensionTypeBuilder b,
     String name,
     ResolvedType item,
     String constructorName,
@@ -240,7 +213,6 @@ extension ModelGeneratorUnions on ModelGenerator {
     });
   }
 
-  /// Adds a `toJson` method that returns the underlying representation value.
   void _addExtensionTypeToJson(
     ExtensionTypeBuilder b,
     Reference representationType,
@@ -254,27 +226,23 @@ extension ModelGeneratorUnions on ModelGenerator {
     ),
   );
 
-  /// Adds type-check (`isXxx`) and cast (`asXxx`) getter methods for each
-  /// union variant, using structural discriminators when available.
   void _addExtensionTypeVariantGetters(
     ExtensionTypeBuilder b,
     String name,
     UnionType ut,
+    List<_UnionVariant> variants,
     Reference representationType,
   ) {
-    final uniqueItems = _getUniqueItems(ut, name);
-
-    final structs = uniqueItems
+    final structs = variants
+        .map((v) => v.type)
         .where((t) => t is ClassType || t is InlineRecord)
         .toList(growable: false);
 
     final structChecks = _ctx.findStructDiscriminator(structs);
 
-    for (final item in uniqueItems) {
-      final suffix = _variantSuffix(item, name);
-      final capSuffix = capitalize(suffix);
-      final typeRef = toRef(item);
-      final checkExpr = item.checkExpression(
+    for (final v in variants) {
+      final typeRef = toRef(v.type);
+      final checkExpr = v.type.checkExpression(
         refer('value'),
         _ctx,
         structChecks,
@@ -283,12 +251,12 @@ extension ModelGeneratorUnions on ModelGenerator {
       final val = representationType.symbol == 'Object?'
           ? const CodeExpression(.new('value!'))
           : refer('value');
-      final castExpr = item.castExpression(typeRef, capSuffix, val, _ctx);
+      final castExpr = v.type.castExpression(typeRef, v.capSuffix, val, _ctx);
 
       b.methods.add(
         .new(
           (b) => b
-            ..name = 'is$capSuffix'
+            ..name = 'is${v.capSuffix}'
             ..returns = refer('bool')
             ..type = .getter
             ..lambda = true
@@ -308,7 +276,7 @@ extension ModelGeneratorUnions on ModelGenerator {
       b.methods.add(
         .new(
           (b) => b
-            ..name = 'as$capSuffix'
+            ..name = 'as${v.capSuffix}'
             ..returns = nullableTypeRef
             ..type = .getter
             ..lambda = castExpr is Expression
@@ -318,21 +286,206 @@ extension ModelGeneratorUnions on ModelGenerator {
     }
   }
 
-  List<ResolvedType> _getUniqueItems(UnionType ut, String name) {
-    final uniqueItems = <ResolvedType>[];
-    final seenSuffixes = <String>{};
-    for (final item in ut.items) {
-      final suffix = _variantSuffix(item, name);
-      final capSuffix = capitalize(suffix);
-      if (seenSuffixes.add(capSuffix)) {
-        uniqueItems.add(item);
+  /// Generates exhaustive `when<T>` and partial `maybeWhen<T>` pattern
+  /// matching methods on the union extension type.
+  void _addExtensionTypeWhenMethods(
+    ExtensionTypeBuilder b,
+    String name,
+    List<_UnionVariant> variants,
+    String? deprecated,
+  ) {
+    final emitter = DartEmitter.scoped(useNullSafetySyntax: true);
+
+    // Sort matching order from most-specific to least-specific so e.g. `null`
+    // matches first, real classes (such as NotebookCellTextDocumentFilter)
+    // match before union aliases (such as TextDocumentFilter), and fallback
+    // Map/else variants match last.
+    int matchPriority(_UnionVariant v) => switch (v.type.nonNull) {
+      DartCoreType(dartName: 'Null') => 0,
+      ClassType() => 1,
+      InlineRecord(:final fields) when fields.isNotEmpty => 2,
+      EnumType() => 3,
+      TupleType() => 4,
+      DartCoreType(:final dartName) when dartName != 'Object?' => 5,
+      ListType() => 6,
+      AliasType() => 7,
+      MapType() => 8,
+      InlineRecord() => 9, // empty record `{}`
+      _ => 10,
+    };
+
+    final ordered = [...variants]
+      ..sort((a, b) => matchPriority(a).compareTo(matchPriority(b)));
+
+    String callbackType(_UnionVariant v) {
+      final isNull =
+          v.type is DartCoreType && (v.type as DartCoreType).dartName == 'Null';
+      final isEmptyRecord =
+          v.type is InlineRecord && (v.type as InlineRecord).fields.isEmpty;
+      if (isNull || isEmptyRecord) {
+        return 'R Function()';
+      }
+      final refStr = toRef(v.type).accept(emitter);
+      return 'R Function($refStr value)';
+    }
+
+    // when<R>
+    final whenBody = StringBuffer();
+    for (final v in ordered) {
+      final isNull =
+          v.type is DartCoreType && (v.type as DartCoreType).dartName == 'Null';
+      final isEmptyRecord =
+          v.type is InlineRecord && (v.type as InlineRecord).fields.isEmpty;
+      if (isNull) {
+        whenBody.writeln('if (is${v.capSuffix}) { return ${v.memberName}(); }');
+      } else if (isEmptyRecord) {
+        whenBody.writeln('if (is${v.capSuffix}) { return ${v.memberName}(); }');
+      } else {
+        whenBody.writeln(
+          'if (as${v.capSuffix} case final v?) { return ${v.memberName}(v); }',
+        );
       }
     }
-    return uniqueItems;
+    whenBody.writeln(
+      "throw FormatException('Invalid $name union value: \$value');",
+    );
+
+    b.methods.add(
+      Method((m) {
+        m
+          ..name = 'when'
+          ..docs.add(
+            '/// Exhaustively matches this `$name` union against all '
+            'variants.',
+          )
+          ..types.add(refer('R'))
+          ..returns = refer('R')
+          ..optionalParameters.addAll([
+            for (final v in variants)
+              Parameter(
+                (p) => p
+                  ..name = v.memberName
+                  ..named = true
+                  ..required = true
+                  ..type = refer(callbackType(v)),
+              ),
+          ])
+          ..body = Code(whenBody.toString());
+        if (deprecated != null) {
+          m.annotations.add(
+            refer('Deprecated').call([literalString(deprecated)]),
+          );
+        }
+      }),
+    );
+
+    // maybeWhen<R>
+    final maybeBody = StringBuffer();
+    for (final v in ordered) {
+      final isNull =
+          v.type is DartCoreType && (v.type as DartCoreType).dartName == 'Null';
+      final isEmptyRecord =
+          v.type is InlineRecord && (v.type as InlineRecord).fields.isEmpty;
+      if (isNull || isEmptyRecord) {
+        maybeBody.writeln(
+          'if (is${v.capSuffix}) { '
+          'return ${v.memberName} != null ? ${v.memberName}() : orElse(); '
+          '}',
+        );
+      } else {
+        maybeBody.writeln(
+          'if (as${v.capSuffix} case final v?) { '
+          'return ${v.memberName} != null ? ${v.memberName}(v) : orElse(); '
+          '}',
+        );
+      }
+    }
+    maybeBody.writeln('return orElse();');
+
+    b.methods.add(
+      Method((m) {
+        m
+          ..name = 'maybeWhen'
+          ..docs.add(
+            '/// Matches this `$name` union against the provided callbacks,\n'
+            '/// falling back to [orElse].',
+          )
+          ..types.add(refer('R'))
+          ..returns = refer('R')
+          ..optionalParameters.addAll([
+            Parameter(
+              (p) => p
+                ..name = 'orElse'
+                ..named = true
+                ..required = true
+                ..type = refer('R Function()'),
+            ),
+            for (final v in variants)
+              Parameter(
+                (p) => p
+                  ..name = v.memberName
+                  ..named = true
+                  ..type = refer('${callbackType(v)}?'),
+              ),
+          ])
+          ..body = Code(maybeBody.toString());
+        if (deprecated != null) {
+          m.annotations.add(
+            refer('Deprecated').call([literalString(deprecated)]),
+          );
+        }
+      }),
+    );
   }
 
-  /// Returns a suffix for a union variant, used to construct constructor
-  /// and getter names (e.g. `isInt`, `asInt`, `isStringList`, `asStringList`).
+  /// Computes unique variants for [ut], disambiguating colliding [InlineRecord]
+  /// branches (such as `TextDocumentFilter` and `NotebookDocumentFilter`) by
+  /// their required (non-optional) field names instead of dropping them.
+  List<_UnionVariant> _resolveVariants(UnionType ut, String aliasName) {
+    final rawSuffixes = [
+      for (final item in ut.items) _variantSuffix(item, aliasName),
+    ];
+
+    final suffixCounts = <String, int>{};
+    for (final s in rawSuffixes) {
+      final cap = capitalize(s);
+      suffixCounts[cap] = (suffixCounts[cap] ?? 0) + 1;
+    }
+
+    final variants = <_UnionVariant>[];
+    final seenSuffixes = <String>{};
+
+    for (var i = 0; i < ut.items.length; i++) {
+      final item = ut.items[i];
+      var suffix = rawSuffixes[i];
+      final cap = capitalize(suffix);
+
+      if (suffixCounts[cap]! > 1) {
+        if (item case InlineRecord(:final fields)) {
+          final requiredFields = fields.where((f) => !f.optional).toList();
+          if (requiredFields.isNotEmpty) {
+            suffix = requiredFields.map((f) => capitalize(f.name)).join();
+          }
+        }
+      }
+
+      final finalCap = capitalize(suffix);
+      if (seenSuffixes.add(finalCap)) {
+        var memberName = toLowerCamelCase(suffix);
+        if (reservedDartKeywords.contains(memberName)) {
+          memberName = '${memberName}Value';
+        }
+        variants.add((
+          type: item,
+          capSuffix: finalCap,
+          memberName: memberName,
+        ));
+      }
+    }
+
+    return variants;
+  }
+
   String _variantSuffix(ResolvedType item, String aliasName) {
     final actual = item.nonNull;
 
@@ -350,19 +503,20 @@ extension ModelGeneratorUnions on ModelGenerator {
       ListType(:final element) => '${_variantSuffix(element, aliasName)}List',
       MapType() => 'Map',
       InlineRecord(:final fields) =>
-        fields.isEmpty
-            ? 'Empty'
-            : fields
-                  .map((f) => f.name[0].toUpperCase() + f.name.substring(1))
-                  .join(),
+        fields.isEmpty ? 'Empty' : fields.map((f) => capitalize(f.name)).join(),
       TupleType() => 'Tuple',
       _ => 'Unknown',
     };
   }
 
-  /// Strips [aliasName] prefix from [name] when [name] starts with it.
   String _stripAliasPrefix(String name, String aliasName) =>
       name.startsWith(aliasName) && name.length > aliasName.length
       ? name.substring(aliasName.length)
       : name;
 }
+
+typedef _UnionVariant = ({
+  ResolvedType type,
+  String capSuffix,
+  String memberName,
+});

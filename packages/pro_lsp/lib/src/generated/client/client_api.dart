@@ -2,10 +2,11 @@
 
 import 'dart:async';
 
+import '../../connection/cancellation_token.dart';
 import '../../connection/lsp_connection.dart';
 import '../../connection/lsp_exception.dart';
-import '../../server/cancellation_token.dart';
-import '../../server/lsp_request.dart';
+import '../../connection/lsp_request.dart';
+import '../../connection/params_parser.dart';
 import '../models/structures.dart';
 import '../models/unions.dart';
 
@@ -88,7 +89,7 @@ extension type ClientWorkspaceHandlers(LspConnection _c) {
   /// Registers handler for `workspace/foldingRange/refresh`.
   void onFoldingRangeRefresh(
     Future<void> Function(LspRequest context) handler,
-  ) => _c.registerRequestHandler(.workspaceFoldingRangeRefresh, (j, c) async {
+  ) => _c.registerRequestHandler(.foldingRangeRefresh, (j, c) async {
     await handler(c);
     return null;
   });
@@ -96,7 +97,7 @@ extension type ClientWorkspaceHandlers(LspConnection _c) {
   /// Registers handler for `workspace/semanticTokens/refresh`.
   void onSemanticTokensRefresh(
     Future<void> Function(LspRequest context) handler,
-  ) => _c.registerRequestHandler(.workspaceSemanticTokensRefresh, (j, c) async {
+  ) => _c.registerRequestHandler(.semanticTokensRefresh, (j, c) async {
     await handler(c);
     return null;
   });
@@ -104,28 +105,28 @@ extension type ClientWorkspaceHandlers(LspConnection _c) {
   /// Registers handler for `workspace/inlineValue/refresh`.
   void onInlineValueRefresh(
     Future<void> Function(LspRequest context) handler,
-  ) => _c.registerRequestHandler(.workspaceInlineValueRefresh, (j, c) async {
+  ) => _c.registerRequestHandler(.inlineValueRefresh, (j, c) async {
     await handler(c);
     return null;
   });
 
   /// Registers handler for `workspace/inlayHint/refresh`.
   void onInlayHintRefresh(Future<void> Function(LspRequest context) handler) =>
-      _c.registerRequestHandler(.workspaceInlayHintRefresh, (j, c) async {
+      _c.registerRequestHandler(.inlayHintRefresh, (j, c) async {
         await handler(c);
         return null;
       });
 
   /// Registers handler for `workspace/diagnostic/refresh`.
   void onDiagnosticRefresh(Future<void> Function(LspRequest context) handler) =>
-      _c.registerRequestHandler(.workspaceDiagnosticRefresh, (j, c) async {
+      _c.registerRequestHandler(.diagnosticRefresh, (j, c) async {
         await handler(c);
         return null;
       });
 
   /// Registers handler for `workspace/codeLens/refresh`.
   void onCodeLensRefresh(Future<void> Function(LspRequest context) handler) =>
-      _c.registerRequestHandler(.workspaceCodeLensRefresh, (j, c) async {
+      _c.registerRequestHandler(.codeLensRefresh, (j, c) async {
         await handler(c);
         return null;
       });
@@ -153,7 +154,7 @@ extension type ClientWindowHandlers(LspConnection _c) {
       LspRequest context,
     )
     handler,
-  ) => _c.registerRequestHandler(.create, (j, c) async {
+  ) => _c.registerRequestHandler(.workDoneProgressCreate, (j, c) async {
     final params = parseParams(j, WorkDoneProgressCreateParams.fromJson);
     await handler(params, c);
     return null;
@@ -186,7 +187,7 @@ extension type ClientWindowHandlers(LspConnection _c) {
   });
 
   /// Registers handler for `window/showMessage`.
-  void onShowMessage(
+  void Function() onShowMessage(
     Future<void> Function(ShowMessageParams params, LspRequest context) handler,
   ) => _c.registerNotificationHandler(.showMessage, (j, c) async {
     final params = parseParams(j, ShowMessageParams.fromJson);
@@ -194,7 +195,7 @@ extension type ClientWindowHandlers(LspConnection _c) {
   });
 
   /// Registers handler for `window/logMessage`.
-  void onLogMessage(
+  void Function() onLogMessage(
     Future<void> Function(LogMessageParams params, LspRequest context) handler,
   ) => _c.registerNotificationHandler(.logMessage, (j, c) async {
     final params = parseParams(j, LogMessageParams.fromJson);
@@ -228,10 +229,10 @@ extension type ClientClientHandlers(LspConnection _c) {
 /// Registers incoming LSP handlers for the `telemetry` namespace.
 extension type ClientTelemetryHandlers(LspConnection _c) {
   /// Registers handler for `telemetry/event`.
-  void onEvent(
+  void Function() onEvent(
     Future<void> Function(LSPAny params, LspRequest context) handler,
   ) => _c.registerNotificationHandler(.event, (j, c) async {
-    final params = parseParams(j, LSPAny.fromJson);
+    final params = LSPAny.fromJson(j);
     await handler(params, c);
   });
 }
@@ -239,7 +240,7 @@ extension type ClientTelemetryHandlers(LspConnection _c) {
 /// Registers incoming LSP handlers for the `textDocument` namespace.
 extension type ClientTextDocumentHandlers(LspConnection _c) {
   /// Registers handler for `textDocument/publishDiagnostics`.
-  void onPublishDiagnostics(
+  void Function() onPublishDiagnostics(
     Future<void> Function(PublishDiagnosticsParams params, LspRequest context)
     handler,
   ) => _c.registerNotificationHandler(.publishDiagnostics, (j, c) async {
@@ -251,7 +252,7 @@ extension type ClientTextDocumentHandlers(LspConnection _c) {
 /// Registers incoming LSP handlers for the `general` namespace.
 extension type ClientGeneralHandlers(LspConnection _c) {
   /// Registers handler for `$/logTrace`.
-  void onLogTrace(
+  void Function() onLogTrace(
     Future<void> Function(LogTraceParams params, LspRequest context) handler,
   ) => _c.registerNotificationHandler(.logTrace, (j, c) async {
     final params = parseParams(j, LogTraceParams.fromJson);
@@ -259,7 +260,7 @@ extension type ClientGeneralHandlers(LspConnection _c) {
   });
 
   /// Registers handler for `$/cancelRequest`.
-  void onCancelRequest(
+  void Function() onCancelRequest(
     Future<void> Function(CancelParams params, LspRequest context) handler,
   ) => _c.registerNotificationHandler(.cancelRequest, (j, c) async {
     final params = parseParams(j, CancelParams.fromJson);
@@ -267,7 +268,7 @@ extension type ClientGeneralHandlers(LspConnection _c) {
   });
 
   /// Registers handler for `$/progress`.
-  void onProgress(
+  void Function() onProgress(
     Future<void> Function(ProgressParams params, LspRequest context) handler,
   ) => _c.registerNotificationHandler(.progress, (j, c) async {
     final params = parseParams(j, ProgressParams.fromJson);
@@ -461,7 +462,7 @@ extension type ClientTextDocumentSender(LspConnection _c) {
     Duration? timeout,
   }) async {
     final dynamic raw = await _c.sendRequest(
-      .full,
+      .semanticTokensFull,
       params.toJson(),
       token: token,
       timeout: timeout,
@@ -482,7 +483,7 @@ extension type ClientTextDocumentSender(LspConnection _c) {
     Duration? timeout,
   }) async {
     final dynamic raw = await _c.sendRequest(
-      .delta,
+      .semanticTokensFullDelta,
       params.toJson(),
       token: token,
       timeout: timeout,
@@ -501,7 +502,7 @@ extension type ClientTextDocumentSender(LspConnection _c) {
     Duration? timeout,
   }) async {
     final dynamic raw = await _c.sendRequest(
-      .range,
+      .semanticTokensRange,
       params.toJson(),
       token: token,
       timeout: timeout,
@@ -1491,7 +1492,7 @@ extension type ClientDocumentLinkSender(LspConnection _c) {
 extension type ClientWindowSender(LspConnection _c) {
   /// Sends the `window/workDoneProgress/cancel` notification to the server.
   void workDoneProgressCancel(WorkDoneProgressCancelParams params) =>
-      _c.sendNotification(.cancel, params.toJson());
+      _c.sendNotification(.workDoneProgressCancel, params.toJson());
 }
 
 /// Sends LSP messages to the server for the `notebookDocument` namespace.

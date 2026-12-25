@@ -18,7 +18,7 @@ enum NotificationMethod implements LSPMethod {
 
   /// The `window/workDoneProgress/cancel` notification is sent from the client
   /// to the server to cancel a progress initiated on the server side.
-  cancel('window/workDoneProgress/cancel'),
+  workDoneProgressCancel('window/workDoneProgress/cancel'),
 
   /// The did create files notification is sent from the client to the server
   /// when files were created from within the client.
@@ -175,7 +175,7 @@ enum RequestMethod implements LSPMethod {
   /// is of type `FoldingRangeParams`, the response is of type
   /// `FoldingRangeList` or a Thenable that resolves to such.
   foldingRange('textDocument/foldingRange'),
-  workspaceFoldingRangeRefresh('workspace/foldingRange/refresh'),
+  foldingRangeRefresh('workspace/foldingRange/refresh'),
 
   /// A request to resolve the type definition locations of a symbol at a given
   /// text document position. The request's parameter is of type
@@ -190,7 +190,7 @@ enum RequestMethod implements LSPMethod {
 
   /// The `window/workDoneProgress/create` request is sent from the server to
   /// the client to initiate progress reporting from the server.
-  create('window/workDoneProgress/create'),
+  workDoneProgressCreate('window/workDoneProgress/create'),
 
   /// A request to result a `CallHierarchyItem` in a document at a given
   /// position. Can be used as an input to an incoming or outgoing call
@@ -202,10 +202,10 @@ enum RequestMethod implements LSPMethod {
 
   /// A request to resolve the outgoing calls for a given `CallHierarchyItem`.
   outgoingCalls('callHierarchy/outgoingCalls'),
-  full('textDocument/semanticTokens/full'),
-  delta('textDocument/semanticTokens/full/delta'),
-  range('textDocument/semanticTokens/range'),
-  workspaceSemanticTokensRefresh('workspace/semanticTokens/refresh'),
+  semanticTokensFull('textDocument/semanticTokens/full'),
+  semanticTokensFullDelta('textDocument/semanticTokens/full/delta'),
+  semanticTokensRange('textDocument/semanticTokens/range'),
+  semanticTokensRefresh('workspace/semanticTokens/refresh'),
 
   /// A request to show a document. This request might open an external program
   /// depending on the value of the URI to open. For example a request to open
@@ -254,7 +254,7 @@ enum RequestMethod implements LSPMethod {
   /// is of type `InlineValueParams`, the response is of type `InlineValue` or a
   /// Thenable that resolves to such.
   inlineValue('textDocument/inlineValue'),
-  workspaceInlineValueRefresh('workspace/inlineValue/refresh'),
+  inlineValueRefresh('workspace/inlineValue/refresh'),
 
   /// A request to provide inlay hints in a document. The request's parameter is
   /// of type `InlayHintsParams`, the response is of type `InlayHint` or a
@@ -265,7 +265,7 @@ enum RequestMethod implements LSPMethod {
   /// request's parameter is of type `InlayHint`, the response is of type
   /// `InlayHint` or a Thenable that resolves to such.
   inlayHintResolve('inlayHint/resolve'),
-  workspaceInlayHintRefresh('workspace/inlayHint/refresh'),
+  inlayHintRefresh('workspace/inlayHint/refresh'),
 
   /// The document diagnostic request definition.
   textDocumentDiagnostic('textDocument/diagnostic'),
@@ -274,7 +274,7 @@ enum RequestMethod implements LSPMethod {
   workspaceDiagnostic('workspace/diagnostic'),
 
   /// The diagnostic refresh request definition.
-  workspaceDiagnosticRefresh('workspace/diagnostic/refresh'),
+  diagnosticRefresh('workspace/diagnostic/refresh'),
 
   /// A request to provide inline completions in a document. The request's
   /// parameter is of type `InlineCompletionParams`, the response is of type
@@ -386,7 +386,7 @@ enum RequestMethod implements LSPMethod {
   codeLensResolve('codeLens/resolve'),
 
   /// A request to refresh all code actions
-  workspaceCodeLensRefresh('workspace/codeLens/refresh'),
+  codeLensRefresh('workspace/codeLens/refresh'),
 
   /// A request to provide document links
   documentLink('textDocument/documentLink'),

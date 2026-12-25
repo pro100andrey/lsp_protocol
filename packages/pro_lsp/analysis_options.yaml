@@ -2,6 +2,8 @@ include: package:pro_lints/recommended.yaml
 
 
 analyzer:
+  errors:
+    included_file_warning: ignore
   exclude:
     - "**/*.g.dart"
     - "**/*.freezed.dart"

@@ -1,9 +1,5 @@
-import 'package:json_rpc_2/json_rpc_2.dart' show RpcException;
-
-/// LSP error codes as defined in the LSP specification.
-///
-/// These are a subset of the JSON-RPC 2.0 error codes extended with
-/// LSP-specific values.
+/// LSP error codes as defined in the JSON-RPC 2.0 and LSP 3.17
+/// specifications.
 abstract final class LspErrorCodes {
   // JSON-RPC standard codes
 
@@ -36,7 +32,7 @@ abstract final class LspErrorCodes {
   /// Inclusive end of the LSP-reserved server error range (`-32000`).
   static const lspReservedErrorRangeEnd = -32000;
 
-  // Request cancellation and content modification
+  // LSP 3.17 request cancellation, content modification, and request failure
 
   /// The request was cancelled by the client via `$/cancelRequest` (`-32800`).
   static const requestCancelled = -32800;
@@ -44,12 +40,18 @@ abstract final class LspErrorCodes {
   /// The document content changed and the result is no longer valid
   /// (`-32801`).
   static const contentModified = -32801;
+
+  /// The server cancelled the request (`-32802`).
+  static const serverCancelled = -32802;
+
+  /// A syntactically valid request failed (`-32803`).
+  static const requestFailed = -32803;
 }
 
 /// An LSP-aware exception that carries a numeric [code] and optional [data].
 ///
 /// Throw this inside any handler to send a structured JSON-RPC error response
-/// to the client.
+/// to the peer.
 ///
 /// ```dart
 /// server.textDocument.onHover((params, context) async {
@@ -95,6 +97,14 @@ final class LspException implements Exception {
   factory LspException.contentModified(String message, [Object? data]) =>
       LspException(LspErrorCodes.contentModified, message, data);
 
+  /// An [LspErrorCodes.serverCancelled] (`-32802`).
+  factory LspException.serverCancelled(String message, [Object? data]) =>
+      LspException(LspErrorCodes.serverCancelled, message, data);
+
+  /// An [LspErrorCodes.requestFailed] (`-32803`).
+  factory LspException.requestFailed(String message, [Object? data]) =>
+      LspException(LspErrorCodes.requestFailed, message, data);
+
   /// The numeric JSON-RPC error code (see [LspErrorCodes]).
   final int code;
 
@@ -104,24 +114,6 @@ final class LspException implements Exception {
   /// Optional structured payload attached to the error response.
   final Object? data;
 
-  /// Converts to a [RpcException] suitable for json_rpc_2.
-  RpcException toRpcException() => RpcException(code, message, data: data);
-
   @override
   String toString() => 'LspException($code): $message';
-}
-
-/// Parses JSON parameters using the provided `fromJson` deserializer.
-/// Throws an [LspException.invalidParams] if parsing fails.
-T parseParams<T>(dynamic json, T Function(Map<String, dynamic> json) fromJson) {
-  try {
-    final map = json == null
-        ? const <String, dynamic>{}
-        : json as Map<String, dynamic>;
-    return fromJson(map);
-  } catch (e) {
-    throw LspException.invalidParams(
-      'Invalid parameters for $T: $e',
-    );
-  }
 }

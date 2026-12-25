@@ -13,7 +13,6 @@ import 'type_ref_helpers.dart';
 part 'model_aliases.dart';
 part 'model_classes.dart';
 part 'model_enums.dart';
-part 'model_serialization.dart';
 part 'model_unions.dart';
 
 /// Categories for organizing LSP classes into separate output files.
@@ -249,7 +248,7 @@ final class ModelGenerator {
     final referencedTypes = <ResolvedType>[];
 
     for (final name in unionNames) {
-      final alias = _resolved.aliases.firstWhere((a) => a.name == name);
+      final alias = _ctx.aliasMap[name]!;
       final ut = alias.type as UnionType;
       final includeImports = !isScalar;
       specs.add(
@@ -292,8 +291,8 @@ final class ModelGenerator {
       (b) => b
         ..comments.addAll([
           _header,
+          'ignore_for_file: lines_longer_than_80_chars',
           if (!isScalar) ...[
-            'ignore_for_file: lines_longer_than_80_chars',
             'ignore_for_file: deprecated_consistency',
             'ignore_for_file: deprecated_member_use_from_same_package',
           ],

@@ -8,21 +8,10 @@ import 'generator_helpers.dart';
 import 'type_ref_helpers.dart';
 
 /// Abstract base for generating LSP API classes (handlers, senders, proxy).
-///
-/// Subclasses configure side-specific details (client/server naming,
-/// message directions, etc.) while this class handles the shared logic
-/// for grouping methods by namespace, resolving type names, and
-/// producing the AST [Library] via [buildApi].
 abstract class ApiGenerator {
-  /// Creates the generator and pre-computes lookup maps for request and
-  /// notification wire methods as well as the set of union type names
-  /// used in the protocol.
-  ApiGenerator(this.resolved) {
+  ApiGenerator(this.resolved) : _ctx = CodegenContext(resolved) {
     requestMethods = {
-      for (final e in dartNames(
-        resolved.requests,
-        (r) => r.method,
-      ).entries)
+      for (final e in dartNames(resolved.requests, (r) => r.method).entries)
         e.key.method: e.value,
     };
     notificationMethods = {
@@ -32,112 +21,34 @@ abstract class ApiGenerator {
       ).entries)
         e.key.method: e.value,
     };
-
-    _unionTypeNames = {};
-    for (final req in resolved.requests) {
-      if (isRequestResultUnion(req.result)) {
-        _unionTypeNames.add(requestResultUnionName(req.method));
-      }
-    }
-    for (final alias in resolved.aliases) {
-      if (alias.type case UnionType()) {
-        _unionTypeNames.add(alias.name);
-      }
-    }
-
-    // Unions whose representation includes `null` (a `Null` member) generate a
-    // `fromJson(Object? json)` — this mirrors `model_unions`' `hasNull` check.
-    // A sender decoding such a result must cast `raw as Object?`, otherwise a
-    // legitimate null response (e.g. `textDocument/definition` with nothing
-    // under the cursor) throws `type 'Null' is not a subtype of type 'Object'`.
-    _nullableUnionTypeNames = {};
-    for (final req in resolved.requests) {
-      if (isRequestResultUnion(req.result)) {
-        final union = req.result!.nonNull as UnionType;
-        if (_unionHasNull(union)) {
-          _nullableUnionTypeNames.add(requestResultUnionName(req.method));
-        }
-      }
-    }
-    for (final alias in resolved.aliases) {
-      if (alias.type case final UnionType union when _unionHasNull(union)) {
-        _nullableUnionTypeNames.add(alias.name);
-      }
-    }
   }
 
-  /// Whether [union]'s members include the `Null` core type, matching the
-  /// `hasNull` test in `model_unions` that drives the `Object?` representation.
-  static bool _unionHasNull(UnionType union) => union.items.any(
-    (item) => item is DartCoreType && item.dartName == 'Null',
-  );
-
-  /// The resolved protocol state containing all requests, notifications, and
-  /// type aliases after direction resolution.
   final ResolveResult resolved;
+  final CodegenContext _ctx;
 
-  /// Maps each wire method name to the corresponding `RequestMethod` enum
-  /// member name used in generated code.
   late final Map<String, String> requestMethods;
-
-  /// Maps each wire method name to the corresponding `NotificationMethod` enum
-  /// member name used in generated code.
   late final Map<String, String> notificationMethods;
 
-  /// Set of union type names that appear as request result types or alias
-  /// types, used to decide whether to call `fromJson` during decoding.
-  late final Set<String> _unionTypeNames;
+  // Abstract configuration getters
 
-  /// Subset of [_unionTypeNames] whose representation includes `null` (so their
-  /// `fromJson` accepts `Object?`). Senders cast `raw as Object?` for these so
-  /// a null response decodes to the union's null variant instead of crashing.
-  late final Set<String> _nullableUnionTypeNames;
-
-  // Abstract Configuration Getters
-
-  /// The side this generator targets, e.g. `"Client"` or `"Server"`.
   String get side;
-
-  /// The opposite side, used for generating human-readable docs and strings.
   String get otherSide;
-
-  /// The name of the proxy extension type (e.g. `"ClientLsp"`).
   String get proxyName;
-
-  /// The access pattern for the proxy example in docs
-  /// (e.g. `"connection.lsp"`).
   String get proxyExampleAccess;
-
-  /// The type name of the example used in proxy docs (e.g. `"LspConnection"`).
   String get proxyExampleType;
-
-  /// The full documentation call expression shown in proxy docs.
   String get proxyExampleDocsCall;
-
-  /// The message direction for handler methods.
   MessageDirection get handlerDirection;
-
-  /// The message direction for sender methods.
   MessageDirection get senderDirection;
 
-  /// Returns the return type reference for handler methods.
+  /// Return type for handler registration methods.
   ///
-  /// Override to customize the return type based on whether the method
-  /// handles a notification (typically [refer('void')]) or a request.
-  Reference handlerMethodReturns(bool isNotification) => refer('void');
-
-  // Common Build Entry Point
+  /// Both server and client notification handlers support multicast and return
+  /// an unregister callback (`void Function()`).
+  Reference handlerMethodReturns(bool isNotification) =>
+      isNotification ? refer('void Function()') : refer('void');
 
   /// Builds the complete [Library] AST containing the proxy, handler, and
   /// sender extension types for all namespaces.
-  ///
-  /// The generated library includes:
-  /// 1. A proxy extension type ([_buildProxy]) that provides namespace
-  ///    accessors delegating to sender classes.
-  /// 2. One handler extension type per namespace ([_buildHandlerClass])
-  ///    that registers request/notification handlers on the connection.
-  /// 3. One sender extension type per namespace ([_buildSenderClass])
-  ///    that exposes methods for sending requests and notifications.
   Library buildApi() {
     final groups = groupByNamespace(
       handlerDir: handlerDirection,
@@ -159,10 +70,11 @@ abstract class ApiGenerator {
         ..comments.addAll(['GENERATED — do not edit.'])
         ..directives.addAll([
           .import('dart:async'),
+          .import('../../connection/cancellation_token.dart'),
           .import('../../connection/lsp_connection.dart'),
           .import('../../connection/lsp_exception.dart'),
-          .import('../../server/cancellation_token.dart'),
-          .import('../../server/lsp_request.dart'),
+          .import('../../connection/lsp_request.dart'),
+          .import('../../connection/params_parser.dart'),
           .import('../models/structures.dart'),
           .import('../models/unions.dart'),
         ])
@@ -170,12 +82,6 @@ abstract class ApiGenerator {
     );
   }
 
-  /// Groups all resolved requests and notifications by namespace and direction.
-  ///
-  /// Each method entry is placed into [GroupedMethods.handlerGroups] if its
-  /// message direction matches [handlerDir], and into
-  /// [GroupedMethods.senderGroups] if it matches [senderDir]. Methods with
-  /// direction [.both] are included in both maps.
   GroupedMethods groupByNamespace({
     required MessageDirection handlerDir,
     required MessageDirection senderDir,
@@ -257,16 +163,6 @@ abstract class ApiGenerator {
     );
   }
 
-  // Helper Methods
-
-  /// Returns whether [typeName] is a union type that requires `fromJson`
-  /// decoding during request result processing.
-  bool isUnionType(String typeName) => _unionTypeNames.contains(typeName);
-
-  /// Resolves the Dart type name for a request result [ResolvedType].
-  ///
-  /// Handles union types, nullable types, arrays, and base type mapping.
-  /// Returns `'void'` when the result type is effectively null-only.
   String resultTypeName(ResolvedType? result, String wireMethod) {
     if (result == null) {
       return 'void';
@@ -285,10 +181,6 @@ abstract class ApiGenerator {
     return ResolvedTypeCodegenX.dartTypeName(result);
   }
 
-  /// Resolves the Dart type name for request/notification parameters.
-  ///
-  /// Returns an empty string when parameters are absent or null-only,
-  /// indicating no parameter is needed in the generated method signature.
   String paramsTypeName(ResolvedType? params) {
     if (params == null) {
       return '';
@@ -302,12 +194,6 @@ abstract class ApiGenerator {
     return ResolvedTypeCodegenX.dartTypeName(params);
   }
 
-  /// Builds the handler function type string for a given method signature.
-  ///
-  /// Returns a type like:
-  /// `Future<ResultType> Function(ParamsType params, LspRequest context)`
-  /// or `Future<void> Function(LspRequest context)` for notifications
-  /// without params.
   String handlerFunctionType({
     required String paramsType,
     required String resultType,
@@ -319,201 +205,262 @@ abstract class ApiGenerator {
     return '$returnType Function($param${comma}LspRequest context)';
   }
 
-  /// Generates return statements for a request handler body.
-  ///
-  /// Awaits the [handlerExpr] result and converts it to JSON:
-  /// - Raw `Object?` results are returned directly.
-  /// - List results are mapped via `.toJson()` on each element.
-  /// - Single-object results have `.toJson()` called on the awaited value.
-  List<Code> returnStatements(String resultType, Expression handlerExpr) {
-    final isNullable = resultType.endsWith('?');
-    final baseType = isNullable
-        ? resultType.substring(0, resultType.length - 1)
-        : resultType;
+  /// Generates wire-encoding return statements for a handler body driven
+  /// directly by [ResolvedType] instead of string parsing.
+  List<Code> _encodeResultStatements(
+    ResolvedType resultType,
+    Expression handlerExpr,
+  ) {
+    final isNullable = resultType is NullableType;
+    final actual = resultType.nonNull;
 
-    if (resultType == 'Object?' || resultType == 'Object') {
-      return [handlerExpr.returned.statement];
-    }
-
-    if (baseType.startsWith('List<')) {
-      final innerType = baseType.substring(5, baseType.length - 1);
-      final isRawObject = innerType == 'Object' || innerType == 'Object?';
-      final mapClosure = Method(
-        (b) => b
-          ..lambda = true
-          ..requiredParameters.add(.new((b) => b..name = 'e'))
-          ..body =
-              (isRawObject
-                      ? refer(
-                          'e',
-                        ).asA(refer('dynamic')).property('toJson').call([])
-                      : refer('e').property('toJson').call([]))
-                  .code,
-      ).closure;
-      final listExpr = isNullable
-          ? refer('result')
-                .nullSafeProperty('map')
-                .call([mapClosure])
-                .property('toList')
-                .call([])
-          : refer(
-              'result',
-            ).property('map').call([mapClosure]).property('toList').call([]);
-      return [
+    return switch (actual) {
+      DartCoreType(
+        dartName: 'Object?' ||
+            'Object' ||
+            'String' ||
+            'int' ||
+            'double' ||
+            'bool',
+      ) =>
+        [
+          handlerExpr.returned.statement,
+        ],
+      ListType(:final element) => [
         declareFinal('result').assign(handlerExpr.awaited).statement,
-        listExpr.returned.statement,
-      ];
-    }
-
-    final toJson = isNullable
-        ? refer('result').nullSafeProperty('toJson').call([])
-        : refer('result').property('toJson').call([]);
-    return [
-      declareFinal('result').assign(handlerExpr.awaited).statement,
-      toJson.returned.statement,
-    ];
+        _encodeListExpr(
+          refer('result'),
+          element,
+          isNullable: isNullable,
+        ).returned.statement,
+      ],
+      MapType() => [handlerExpr.returned.statement],
+      _ => [
+        declareFinal('result').assign(handlerExpr.awaited).statement,
+        _encodeValueExpr(
+          actual,
+          refer('result'),
+          isNullable: isNullable,
+        ).returned.statement,
+      ],
+    };
   }
 
-  /// Generates decode statements for a sender method response.
-  ///
-  /// Converts the raw JSON response (['raw']) into the typed result:
-  /// - Raw `Object?` results are returned directly.
-  /// - Void results produce no statements.
-  /// - List results are cast and mapped via `fromJson`.
-  /// - Single-object results call the type's `fromJson` constructor.
-  List<Code> senderDecodeStatements(String resultType) {
-    final isNullable = resultType.endsWith('?');
-    final baseType = isNullable
-        ? resultType.substring(0, resultType.length - 1)
-        : resultType;
+  Expression _encodeValueExpr(
+    ResolvedType actual,
+    Expression expr, {
+    required bool isNullable,
+  }) {
+    if (actual.hasToJson(_ctx) || actual is UnionType) {
+      return isNullable
+          ? expr.nullSafeProperty('toJson').call([])
+          : expr.property('toJson').call([]);
+    }
+    if (actual.isClosedEnum(_ctx)) {
+      return isNullable
+          ? expr.nullSafeProperty('value')
+          : expr.property('value');
+    }
+    return expr;
+  }
 
-    if (resultType == 'Object?' || resultType == 'Object') {
-      return [refer('raw').returned.statement];
+  Expression _encodeListExpr(
+    Expression expr,
+    ResolvedType element, {
+    required bool isNullable,
+  }) {
+    final elActual = element.nonNull;
+    final needsDynamicToJson =
+        elActual is UnionType ||
+        (elActual is DartCoreType &&
+            (elActual.dartName == 'Object' || elActual.dartName == 'Object?'));
+    final needsToJson = elActual.hasToJson(_ctx);
+    final needsValue = elActual.isClosedEnum(_ctx);
+
+    if (!needsDynamicToJson && !needsToJson && !needsValue) {
+      return expr;
     }
 
-    if (resultType == 'Null' || resultType == 'void') {
-      return [];
+    final body = needsDynamicToJson
+        ? refer('e').asA(refer('dynamic')).property('toJson').call([])
+        : (needsToJson
+              ? refer('e').property('toJson').call([])
+              : refer('e').property('value'));
+
+    final closure = Method(
+      (b) => b
+        ..lambda = true
+        ..requiredParameters.add(.new((b) => b..name = 'e'))
+        ..body = body.code,
+    ).closure;
+
+    return isNullable
+        ? expr
+              .nullSafeProperty('map')
+              .call([closure])
+              .property('toList')
+              .call([])
+        : expr.property('map').call([closure]).property('toList').call([]);
+  }
+
+  /// Generates wire-decoding return statements for a sender body driven
+  /// directly by [ResolvedType] instead of string parsing.
+  List<Code> _decodeResultStatements(
+    ResolvedType resultType,
+    String wireMethod,
+  ) {
+    final isNullable = resultType is NullableType;
+    final actual = resultType.nonNull;
+    final raw = refer('raw');
+
+    if (actual case DartCoreType(dartName: 'Null')) {
+      return const [];
+    }
+    if (actual case DartCoreType(dartName: 'Object?' || 'Object')) {
+      return [raw.returned.statement];
     }
 
-    if (baseType.startsWith('List<')) {
-      final innerType = baseType.substring(5, baseType.length - 1);
-      if (innerType == 'Object' || innerType == 'Object?') {
-        final castExpr = refer('raw')
-            .asA(refer('List'))
-            .property('cast')
-            .call([], {}, [refer('Object')])
-            .property('toList')
-            .call([]);
-        if (isNullable) {
-          return [
-            refer('raw')
-                .equalTo(literalNull)
-                .conditional(literalNull, castExpr)
-                .returned
-                .statement,
-          ];
-        }
-
-        return [castExpr.returned.statement];
-      }
-
-      final isInnerUnion = isUnionType(innerType);
-      if (isInnerUnion) {
-        final mapClosure = Method(
-          (b) => b
-            ..lambda = true
-            ..requiredParameters.add(.new((b) => b..name = 'e'))
-            ..body =
-                refer(
-                  innerType,
-                ).newInstanceNamed('fromJson', [
-                  refer('e').bareAsA(refer('Object')),
-                ]).code,
-        ).closure;
-        final mapExpr = refer('raw')
-            .asA(refer('List'))
-            .property('map')
-            .call([mapClosure])
-            .property('toList')
-            .call([]);
-        if (isNullable) {
-          return [
-            refer('raw')
-                .equalTo(literalNull)
-                .conditional(literalNull, mapExpr)
-                .returned
-                .statement,
-          ];
-        }
-        return [mapExpr.returned.statement];
-      }
-
-      final castExpr = refer('raw')
-          .asA(refer('List'))
-          .property('cast')
-          .call([], {}, [jsonMapRef])
-          .property('map')
-          .call([refer(innerType).property('fromJson')])
-          .property('toList')
-          .call([]);
-      if (isNullable) {
-        return [
-          refer('raw')
-              .equalTo(literalNull)
-              .conditional(literalNull, castExpr)
-              .returned
-              .statement,
-        ];
-      }
-      return [castExpr.returned.statement];
-    }
-
-    final isUnion = isUnionType(baseType);
-    final castExprStr = isUnion
-        ? (_nullableUnionTypeNames.contains(baseType)
-              ? 'raw as Object?'
-              : 'raw as Object')
-        : 'raw as Map<String, dynamic>';
+    final decodeExpr = _decodeValueExpr(
+      actual,
+      raw,
+      wireMethod: wireMethod,
+    );
 
     if (isNullable) {
       return [
-        refer('raw')
+        raw
             .equalTo(literalNull)
-            .conditional(
-              literalNull,
-              refer(baseType).newInstanceNamed(
-                'fromJson',
-                [CodeExpression(.new(castExprStr))],
-              ),
-            )
+            .conditional(literalNull, decodeExpr)
             .returned
             .statement,
       ];
     }
-    return [
-      refer(baseType)
-          .newInstanceNamed(
-            'fromJson',
-            [CodeExpression(.new(castExprStr))],
-          )
-          .returned
-          .statement,
-    ];
+    return [decodeExpr.returned.statement];
   }
 
-  /// Generates an assignment expression for parsing parameters from JSON.
-  ///
-  /// Uses the `parseParams` helper with the given type's `fromJson` factory.
-  static Code fromJsonAssign(
-    String typeName,
-    String varName,
-    String sourceVar,
-  ) => .new('final $varName = parseParams($sourceVar, $typeName.fromJson);');
+  Expression _decodeValueExpr(
+    ResolvedType actual,
+    Expression expr, {
+    String? wireMethod,
+  }) => switch (actual) {
+    DartCoreType(dartName: 'Object?' || 'Object') => expr,
+    DartCoreType(:final dartName) => expr.bareAsA(refer(dartName)),
+    UnionType() => (() {
+      final unionName = requestResultUnionName(wireMethod!);
+      final allowNull = CodegenContext.unionHasNull(actual);
+      return refer(unionName).newInstanceNamed('fromJson', [
+        expr.bareAsA(refer(allowNull ? 'Object?' : 'Object')),
+      ]);
+    })(),
+    ClassType(:final ref) => refer(ref.name).newInstanceNamed('fromJson', [
+      expr.bareAsA(jsonMapRef),
+    ]),
+    EnumType(:final ref) when ref.supportsCustomValues => refer(
+      ref.name,
+    ).newInstanceNamed('fromJson', [expr]),
+    EnumType(:final ref) => refer(
+      ref.name,
+    ).property('decode').call([expr.bareAsA(refer(ref.valueType))]).nullChecked,
+    AliasType(:final ref) when _ctx.sealedUnionNames.contains(ref.name) => (() {
+      final allowNull = _ctx.aliasUnionHasNull(ref.name);
+      return refer(ref.name).newInstanceNamed('fromJson', [
+        expr.bareAsA(refer(allowNull ? 'Object?' : 'Object')),
+      ]);
+    })(),
+    AliasType(:final ref) when _ctx.enumMap[ref.name] != null => (() {
+      final en = _ctx.enumMap[ref.name]!;
+      return en.supportsCustomValues
+          ? refer(ref.name).newInstanceNamed('fromJson', [expr])
+          : refer(ref.name).property('decode').call([
+              expr.bareAsA(refer(en.valueType)),
+            ]).nullChecked;
+    })(),
+    AliasType(:final ref) => _decodeValueExpr(ref.type, expr),
+    ListType(:final element) => _decodeListExpr(expr, element),
+    MapType() => expr.bareAsA(jsonMapRef),
+    _ => expr.bareAsA(refer(ResolvedTypeCodegenX.dartTypeName(actual))),
+  };
 
-  /// Resolves a wire method name to its corresponding enum reference.
-  ///
-  /// Looks up [wireMethod] in either [requestMethods] or [notificationMethods]
-  /// based on [enumType]. Returns a literal string for unknown methods.
+  Expression _decodeListExpr(Expression expr, ResolvedType element) {
+    final isElNullable = element is NullableType;
+    final elActual = element.nonNull;
+
+    if (elActual case ClassType(:final ref) when !isElNullable) {
+      return expr
+          .asA(refer('List'))
+          .property('cast')
+          .call([], {}, [jsonMapRef])
+          .property('map')
+          .call([refer(ref.name).property('fromJson')])
+          .property('toList')
+          .call([]);
+    }
+
+    if (elActual is UnionType ||
+        (elActual is DartCoreType &&
+            (elActual.dartName == 'Object' ||
+                elActual.dartName == 'Object?'))) {
+      final castTarget =
+          isElNullable ||
+              (elActual is DartCoreType && elActual.dartName == 'Object?')
+          ? 'Object?'
+          : 'Object';
+      return expr
+          .asA(refer('List'))
+          .property('cast')
+          .call([], {}, [refer(castTarget)])
+          .property('toList')
+          .call([]);
+    }
+
+    final e = refer('e');
+    final decodedEl = isElNullable
+        ? e
+              .equalTo(literalNull)
+              .conditional(literalNull, _decodeValueExpr(elActual, e))
+        : _decodeValueExpr(elActual, e);
+
+    return expr
+        .asA(refer('List'))
+        .property('map')
+        .call([
+          Method(
+            (b) => b
+              ..lambda = true
+              ..requiredParameters.add(.new((b) => b..name = 'e'))
+              ..body = decodedEl.code,
+          ).closure,
+        ])
+        .property('toList')
+        .call([]);
+  }
+
+  Code _parseParamStatement(ResolvedType params) {
+    final actual = params.nonNull;
+    final paramsType = ResolvedTypeCodegenX.dartTypeName(params);
+    if (actual is DartCoreType &&
+        (actual.dartName == 'Object?' || actual.dartName == 'Object')) {
+      return declareFinal('params').assign(refer('j')).statement;
+    }
+    if (actual is AliasType && _ctx.aliasUnionHasNull(actual.ref.name)) {
+      return Code('final params = ${actual.ref.name}.fromJson(j);');
+    }
+    return Code('final params = parseParams(j, $paramsType.fromJson);');
+  }
+
+  Expression _encodeParamExpr(ResolvedType params) {
+    final actual = params.nonNull;
+    if (actual is DartCoreType &&
+        (actual.dartName == 'Object?' || actual.dartName == 'Object')) {
+      return refer('params');
+    }
+    return _encodeValueExpr(
+      actual,
+      refer('params'),
+      isNullable: params is NullableType,
+    );
+  }
+
   Expression methodRef(String enumType, String wireMethod) {
     final map = enumType == 'RequestMethod'
         ? requestMethods
@@ -526,16 +473,9 @@ abstract class ApiGenerator {
     return literalString(wireMethod, raw: wireMethod.contains(r'$'));
   }
 
-  /// Builds the handler class name for a given namespace.
-  ///
-  /// `$/` methods never reach here as a `$` namespace (they resolve to
-  /// `general`), so no special-casing is needed.
   static String handlerClassName(String namespace) =>
       '${capitalize(namespace)}Handlers';
 
-  /// Builds the sender class name for a given namespace.
-  ///
-  /// The `$` and `general` namespaces both map to `GeneralSender`.
   static String senderClassName(String namespace) {
     final ns = namespace == r'$' || namespace == 'general'
         ? 'general'
@@ -543,14 +483,8 @@ abstract class ApiGenerator {
     return '${capitalize(ns)}Sender';
   }
 
-  // AST Generation Methods
+  // AST generation
 
-  /// Builds the handler extension type for a single namespace.
-  ///
-  /// Each method in [entries] becomes a handler registration method
-  /// (e.g. `onInitialized`, `onWorkspaceDidChangeFolders`) that calls
-  /// the appropriate `registerRequestHandler` or `registerNotificationHandler`
-  /// on the connection representation.
   ExtensionType _buildHandlerClass(
     String namespace,
     List<MethodEntry> entries,
@@ -573,10 +507,6 @@ abstract class ApiGenerator {
     );
   }
 
-  /// Builds a single handler registration method for a [MethodEntry].
-  ///
-  /// The generated method accepts a handler callback and wires it to the
-  /// connection's request or notification handler registry.
   Method _buildHandlerMethod(MethodEntry entry) {
     final paramsType = paramsTypeName(entry.params);
     final resultType = resultTypeName(entry.result, entry.wireMethod);
@@ -588,8 +518,14 @@ abstract class ApiGenerator {
     );
 
     final body = entry.isNotification
-        ? _notificationHandlerBody(entry.wireMethod, paramsType)
-        : _requestHandlerBody(entry.wireMethod, paramsType, resultType);
+        ? _notificationHandlerBody(entry.wireMethod, entry.params, paramsType)
+        : _requestHandlerBody(
+            entry.wireMethod,
+            entry.params,
+            paramsType,
+            entry.result,
+            resultType,
+          );
 
     return .new(
       (b) => b
@@ -608,24 +544,18 @@ abstract class ApiGenerator {
     );
   }
 
-  /// Generates the body expression for a request handler method.
-  ///
-  /// Parses parameters (if any), invokes the handler, and converts the
-  /// result to JSON for the response.
   Expression _requestHandlerBody(
     String wireMethod,
+    ResolvedType? params,
     String paramsType,
+    ResolvedType? result,
     String resultType,
   ) {
-    final hasParams = paramsType.isNotEmpty;
-    final isVoidResult = resultType == 'void';
-    final isRawParams = paramsType == 'Object?' || paramsType == 'Object';
+    final hasParams = paramsType.isNotEmpty && params != null;
+    final isVoidResult = resultType == 'void' || result == null;
 
     final statements = <Code>[
-      if (hasParams)
-        isRawParams
-            ? declareFinal('params').assign(refer('j')).statement
-            : ApiGenerator.fromJsonAssign(paramsType, 'params', 'j'),
+      if (hasParams) _parseParamStatement(params),
     ];
     final handlerExpr = hasParams
         ? refer('handler').call([refer('params'), refer('c')])
@@ -636,7 +566,7 @@ abstract class ApiGenerator {
         ..add(handlerExpr.awaited.statement)
         ..add(literalNull.returned.statement);
     } else {
-      statements.addAll(returnStatements(resultType, handlerExpr));
+      statements.addAll(_encodeResultStatements(result, handlerExpr));
     }
 
     final needsAsync =
@@ -658,19 +588,15 @@ abstract class ApiGenerator {
     ]);
   }
 
-  /// Generates the body expression for a notification handler method.
-  ///
-  /// Parses parameters (if any) and invokes the handler asynchronously.
-  /// Notifications do not return a value.
-  Expression _notificationHandlerBody(String wireMethod, String paramsType) {
-    final hasParams = paramsType.isNotEmpty;
-    final isRawParams = paramsType == 'Object?' || paramsType == 'Object';
+  Expression _notificationHandlerBody(
+    String wireMethod,
+    ResolvedType? params,
+    String paramsType,
+  ) {
+    final hasParams = paramsType.isNotEmpty && params != null;
 
-    final statements = [
-      if (hasParams)
-        isRawParams
-            ? declareFinal('params').assign(refer('j')).statement
-            : ApiGenerator.fromJsonAssign(paramsType, 'params', 'j'),
+    final statements = <Code>[
+      if (hasParams) _parseParamStatement(params),
     ];
 
     final handlerExpr = hasParams
@@ -695,10 +621,6 @@ abstract class ApiGenerator {
     ]);
   }
 
-  /// Builds the sender extension type for a single namespace.
-  ///
-  /// Each method in [entries] becomes a public method that sends a request
-  /// or notification via the connection's `sendRequest` or `sendNotification`.
   ExtensionType _buildSenderClass(String namespace, List<MethodEntry> entries) {
     final className = '$side${ApiGenerator.senderClassName(namespace)}';
     return .new(
@@ -717,53 +639,45 @@ abstract class ApiGenerator {
     );
   }
 
-  /// Builds a single sender method for a [MethodEntry].
-  ///
-  /// Dispatches to [_buildNotificationSenderMethod] or
-  /// [_buildRequestSenderMethod] based on whether the entry is a notification.
   Method _buildSenderMethod(MethodEntry entry) {
     final paramsType = paramsTypeName(entry.params);
     final resultType = entry.isNotification
         ? 'void'
         : resultTypeName(entry.result, entry.wireMethod);
     final isVoidResult = resultType == 'void';
-    final hasParams = paramsType.isNotEmpty;
+    final hasParams = paramsType.isNotEmpty && entry.params != null;
 
     if (entry.isNotification) {
       return _buildNotificationSenderMethod(
         entry.dartName,
         entry.wireMethod,
+        hasParams ? entry.params : null,
         paramsType,
-        hasParams,
       );
     }
 
     return _buildRequestSenderMethod(
       entry.dartName,
       entry.wireMethod,
+      hasParams ? entry.params : null,
       paramsType,
+      entry.result,
       resultType,
-      hasParams,
       isVoidResult,
     );
   }
 
-  /// Builds a notification sender method that calls `sendNotification`.
-  ///
-  /// Converts [paramsType] parameters to JSON before sending.
   Method _buildNotificationSenderMethod(
     String dartName,
     String wireMethod,
+    ResolvedType? params,
     String paramsType,
-    bool hasParams,
   ) {
-    final paramsExpr = (paramsType == 'Object?' || paramsType == 'Object')
-        ? refer('params')
-        : refer('params').property('toJson').call([]);
+    final hasParams = params != null;
     final sendCall = hasParams
         ? refer('_c').property('sendNotification').call([
             methodRef('NotificationMethod', wireMethod),
-            paramsExpr,
+            _encodeParamExpr(params),
           ])
         : refer('_c').property('sendNotification').call([
             methodRef('NotificationMethod', wireMethod),
@@ -789,19 +703,16 @@ abstract class ApiGenerator {
     );
   }
 
-  /// Builds a request sender method that calls `sendRequest` and decodes
-  /// the result.
-  ///
-  /// Awaits the response and converts the raw JSON to the expected [resultType]
-  /// using [senderDecodeStatements].
   Method _buildRequestSenderMethod(
     String dartName,
     String wireMethod,
+    ResolvedType? params,
     String paramsType,
+    ResolvedType? result,
     String resultType,
-    bool hasParams,
     bool isVoidResult,
   ) {
+    final hasParams = params != null;
     final returnRef = isVoidResult
         ? refer('Future<void>')
         : TypeReference(
@@ -815,10 +726,7 @@ abstract class ApiGenerator {
         .call(
           [
             methodRef('RequestMethod', wireMethod),
-            if (hasParams)
-              refer('params').property('toJson').call([])
-            else
-              literalNull,
+            if (hasParams) _encodeParamExpr(params) else literalNull,
           ],
           {
             'token': refer('token'),
@@ -827,14 +735,14 @@ abstract class ApiGenerator {
         );
 
     final bodyStatements = <Code>[
-      if (isVoidResult)
+      if (isVoidResult || result == null)
         sendCallExpr.awaited.statement
       else ...[
         declareFinal(
           'raw',
           type: refer('dynamic'),
         ).assign(sendCallExpr.awaited).statement,
-        ...senderDecodeStatements(resultType),
+        ..._decodeResultStatements(result, wireMethod),
       ],
     ];
 
@@ -876,11 +784,6 @@ abstract class ApiGenerator {
     );
   }
 
-  /// Builds the proxy extension type that aggregates all sender classes.
-  ///
-  /// Each namespace gets a getter property that instantiates the corresponding
-  /// sender class with the connection. For example, `client.lsp.workspace`
-  /// returns the `WorkspaceSender` instance.
   ExtensionType _buildProxy(Iterable<String> senderNamespaces) {
     final namespaces = senderNamespaces.toList(growable: false);
 
@@ -926,95 +829,64 @@ abstract class ApiGenerator {
     final other = otherSide.toLowerCase();
     final self = side.toLowerCase();
 
-    switch (cleanNs) {
-      case 'workspace':
-        return [
-          '/// Accesses workspace-related operations (e.g., configurations,',
-          '/// file events) sent from the $self to the $other.',
-        ];
-      case 'window':
-        return [
-          '/// Accesses user interface operations (e.g., showMessage,',
-          "/// showDocument) sent to the $other's window.",
-        ];
-      case 'client':
-        return [
-          '/// Accesses client-specific capabilities and requests.',
-        ];
-      case 'telemetry':
-        return [
-          '/// Sends telemetry events and logs to the $other.',
-        ];
-      case 'textDocument':
-        if (side == 'Server') {
-          return [
-            '/// Accesses text document operations (e.g., publishing',
-            '/// diagnostics) sent to the client.',
-          ];
-        } else {
-          return [
-            '/// Accesses text document operations (e.g., completions,',
-            '/// definitions, hover requests) sent to the server.',
-          ];
-        }
-      case 'general':
-        return [
-          '/// Accesses general LSP lifecycle notifications or requests.',
-        ];
-      case 'protocol':
-        return [
-          r'/// Accesses system-level protocol messages (e.g. $/progress',
-          r'/// or $/cancelRequest).',
-        ];
-      case 'callHierarchy':
-        return [
-          '/// Accesses call hierarchy operations sent to the $other.',
-        ];
-      case 'typeHierarchy':
-        return [
-          '/// Accesses type hierarchy operations sent to the $other.',
-        ];
-      case 'inlayHint':
-        return [
-          '/// Accesses inlay hint operations sent to the $other.',
-        ];
-      case 'completionItem':
-        return [
-          '/// Accesses completion item resolution requests sent to the $other.',
-        ];
-      case 'codeAction':
-        return [
-          '/// Accesses code action resolution requests sent to the $other.',
-        ];
-      case 'workspaceSymbol':
-        return [
-          '/// Accesses workspace symbol resolution requests sent to the $other.',
-        ];
-      case 'codeLens':
-        return [
-          '/// Accesses code lens resolution requests sent to the $other.',
-        ];
-      case 'documentLink':
-        return [
-          '/// Accesses document link resolution requests sent to the $other.',
-        ];
-      case 'notebookDocument':
-        return [
-          '/// Accesses notebook document operations sent to the $other.',
-        ];
-      default:
-        return [
-          '/// Accesses the `$cleanNs` namespace sender interface.',
-        ];
-    }
+    return switch (cleanNs) {
+      'workspace' => [
+        '/// Accesses workspace-related operations (e.g., configurations,',
+        '/// file events) sent from the $self to the $other.',
+      ],
+      'window' => [
+        '/// Accesses user interface operations (e.g., showMessage,',
+        "/// showDocument) sent to the $other's window.",
+      ],
+      'client' => ['/// Accesses client-specific capabilities and requests.'],
+      'telemetry' => ['/// Sends telemetry events and logs to the $other.'],
+      'textDocument' =>
+        side == 'Server'
+            ? [
+                '/// Accesses text document operations (e.g., publishing',
+                '/// diagnostics) sent to the client.',
+              ]
+            : [
+                '/// Accesses text document operations (e.g., completions,',
+                '/// definitions, hover requests) sent to the server.',
+              ],
+      'general' => [
+        '/// Accesses general LSP lifecycle notifications or requests.',
+      ],
+      'protocol' => [
+        r'/// Accesses system-level protocol messages (e.g. $/progress',
+        r'/// or $/cancelRequest).',
+      ],
+      'callHierarchy' => [
+        '/// Accesses call hierarchy operations sent to the $other.',
+      ],
+      'typeHierarchy' => [
+        '/// Accesses type hierarchy operations sent to the $other.',
+      ],
+      'inlayHint' => ['/// Accesses inlay hint operations sent to the $other.'],
+      'completionItem' => [
+        '/// Accesses completion item resolution requests sent to the $other.',
+      ],
+      'codeAction' => [
+        '/// Accesses code action resolution requests sent to the $other.',
+      ],
+      'workspaceSymbol' => [
+        '/// Accesses workspace symbol resolution requests sent to the $other.',
+      ],
+      'codeLens' => [
+        '/// Accesses code lens resolution requests sent to the $other.',
+      ],
+      'documentLink' => [
+        '/// Accesses document link resolution requests sent to the $other.',
+      ],
+      'notebookDocument' => [
+        '/// Accesses notebook document operations sent to the $other.',
+      ],
+      _ => ['/// Accesses the `$cleanNs` namespace sender interface.'],
+    };
   }
 }
 
-/// Represents a single LSP method (request or notification) for code
-/// generation.
-///
-/// Holds the wire protocol method name, the generated Dart method name,
-/// parameter and result type references, and whether it is a notification.
 final class MethodEntry {
   const MethodEntry({
     required this.wireMethod,
@@ -1024,32 +896,19 @@ final class MethodEntry {
     required this.isNotification,
   });
 
-  /// The LSP wire method name (e.g. `"textDocument/completion"`).
   final String wireMethod;
-
-  /// The generated Dart method name (e.g. `"textDocumentCompletion"`).
   final String dartName;
-
-  /// Parameter type reference, or null if the method takes no parameters.
   final ResolvedType? params;
-
-  /// Result type reference, or null if the method has no result.
   final ResolvedType? result;
-
-  /// Whether this entry represents a notification (true) or a request (false).
   final bool isNotification;
 }
 
-/// Holds method entries grouped by namespace for handlers and senders.
 final class GroupedMethods {
   const GroupedMethods({
     required this.handlerGroups,
     required this.senderGroups,
   });
 
-  /// Methods grouped by namespace for handler registration, keyed by namespace.
   final Map<String, List<MethodEntry>> handlerGroups;
-
-  /// Methods grouped by namespace for sender methods, keyed by namespace.
   final Map<String, List<MethodEntry>> senderGroups;
 }

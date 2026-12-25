@@ -1,4 +1,5 @@
 import 'package:pro_lsp/src/connection/lsp_exception.dart';
+import 'package:pro_lsp/src/connection/params_parser.dart';
 import 'package:test/test.dart';
 
 void main() {
@@ -37,6 +38,14 @@ void main() {
 
     test('contentModified is -32801', () {
       expect(LspErrorCodes.contentModified, -32801);
+    });
+
+    test('serverCancelled is -32802', () {
+      expect(LspErrorCodes.serverCancelled, -32802);
+    });
+
+    test('requestFailed is -32803', () {
+      expect(LspErrorCodes.requestFailed, -32803);
     });
   });
 
@@ -100,12 +109,16 @@ void main() {
       expect(e.data, {'key': 'value'});
     });
 
-    test('toRpcException converts to RpcException', () {
-      final e = LspException.invalidRequest('test', {'key': 'value'});
-      final rpc = e.toRpcException();
-      expect(rpc.code, LspErrorCodes.invalidRequest);
-      expect(rpc.message, 'test');
-      expect(rpc.data, {'key': 'value'});
+    test('serverCancelled factory creates correct exception', () {
+      final e = LspException.serverCancelled('cancelled by server');
+      expect(e.code, LspErrorCodes.serverCancelled);
+      expect(e.message, 'cancelled by server');
+    });
+
+    test('requestFailed factory creates correct exception', () {
+      final e = LspException.requestFailed('failed');
+      expect(e.code, LspErrorCodes.requestFailed);
+      expect(e.message, 'failed');
     });
   });
 

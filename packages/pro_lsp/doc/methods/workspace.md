@@ -371,7 +371,7 @@ Call it (client):
 ```dart
 client.server.workspace.didChangeConfiguration(
   const DidChangeConfigurationParams(
-    settings: LSPAny.lSPObject({'k': LSPAny.string('v')}),
+    settings: LSPAny.lspObject({'k': LSPAny.string('v')}),
   ),
 );
 ```

@@ -1,28 +1,16 @@
-import 'package:pro_lsp/pro_lsp.dart';
+import '../generated/models/enumerations.dart';
+import '../generated/models/methods.dart';
+import '../generated/models/structures.dart';
+import 'lsp_server.dart';
 
-/// Pure utility class to infer [ServerCapabilities] based on a set of
-/// registered methods.
+/// Pure utility class to infer [ServerCapabilities] from a set of registered
+/// LSP methods.
 final class CapabilitiesInferer {
   const CapabilitiesInferer();
 
-  /// Infers [ServerCapabilities] based on the provided [registeredMethods].
-  ///
-  /// [completionTriggerCharacters] controls which characters automatically
-  /// trigger completion requests. Defaults to `['.', ':', ' ']`.
-  /// [interFileDependencies] tells the client whether diagnostics in one file
-  /// can affect diagnostics in other files. Defaults to `true`.
-  /// [workspaceDiagnostics] tells the client the server supports workspace-wide
-  /// diagnostics. Defaults to `false`.
-  /// [syncKind] is the document-sync mode advertised (always with
-  /// `openClose: true`). Defaults to [TextDocumentSyncKind.full].
-  /// [completionResolveProvider] advertises support for
-  /// `completionItem/resolve`. Defaults to `false`.
-  /// [semanticTokensLegend] must be supplied to advertise semantic tokens —
-  /// the legend is server-defined and cannot be inferred. When provided, the
-  /// provider is announced for whichever of `full`/`range` request methods are
-  /// registered.
+  /// Infers [ServerCapabilities] based on [registeredMethods].
   ServerCapabilities infer(
-    List<LSPMethod> registeredMethods, {
+    Iterable<LSPMethod> registeredMethods, {
     List<String> completionTriggerCharacters = const ['.', ':', ' '],
     bool interFileDependencies = true,
     bool workspaceDiagnostics = false,
@@ -30,30 +18,44 @@ final class CapabilitiesInferer {
     bool completionResolveProvider = false,
     SemanticTokensLegend? semanticTokensLegend,
   }) {
-    final hasWorkspaceMethods = registeredMethods.any(
-      (m) =>
-          (m is NotificationMethod && m.value.startsWith('workspace/')) ||
-          (m is RequestMethod && m.value.startsWith('workspace/')),
+    final methods = registeredMethods is Set<LSPMethod>
+        ? registeredMethods
+        : registeredMethods.toSet();
+
+    bool allow(RequestMethod m) => methods.contains(m);
+    bool allowNotif(NotificationMethod m) => methods.contains(m);
+
+    final hasWorkspaceMethods = methods.any(
+      (m) => m.value.startsWith('workspace/'),
     );
 
-    final hasFileOps = registeredMethods.any(
-      (m) =>
-          m == NotificationMethod.didCreateFiles ||
-          m == NotificationMethod.didRenameFiles ||
-          m == NotificationMethod.didDeleteFiles,
-    );
+    final hasFileOps =
+        allowNotif(.didCreateFiles) ||
+        allowNotif(.didRenameFiles) ||
+        allowNotif(.didDeleteFiles);
 
-    final request = registeredMethods.whereType<RequestMethod>().toList(
-      growable: false,
-    );
+    final hasSemanticTokens =
+        semanticTokensLegend != null &&
+        (allow(.semanticTokensFull) ||
+            allow(.semanticTokensRange) ||
+            allow(.semanticTokensFullDelta));
 
-    bool allow(RequestMethod m) => request.contains(m);
+    final hasNotebookSync =
+        allowNotif(.notebookDocumentDidOpen) ||
+        allowNotif(.notebookDocumentDidChange) ||
+        allowNotif(.notebookDocumentDidSave) ||
+        allowNotif(.notebookDocumentDidClose);
 
     return ServerCapabilities(
-      positionEncoding: .uTF16,
+      positionEncoding: .utf16,
       textDocumentSync: .textDocumentSyncOptions(
         .new(openClose: true, change: syncKind),
       ),
+      notebookDocumentSync: hasNotebookSync
+          ? .notebookDocumentSyncOptions(
+              const .new(notebookSelector: []),
+            )
+          : null,
       hoverProvider: allow(.hover) ? const .bool(true) : null,
       completionProvider: allow(.completion)
           ? .new(
@@ -61,6 +63,8 @@ final class CapabilitiesInferer {
               resolveProvider: completionResolveProvider,
             )
           : null,
+      signatureHelpProvider: allow(.signatureHelp) ? const .new() : null,
+      declarationProvider: allow(.declaration) ? const .bool(true) : null,
       definitionProvider: allow(.definition) ? const .bool(true) : null,
       typeDefinitionProvider: allow(.typeDefinition) ? const .bool(true) : null,
       implementationProvider: allow(.implementation) ? const .bool(true) : null,
@@ -72,6 +76,10 @@ final class CapabilitiesInferer {
       codeActionProvider: allow(.codeAction)
           ? .codeActionOptions(const .new(codeActionKinds: []))
           : null,
+      codeLensProvider: allow(.codeLens) ? const .new() : null,
+      documentLinkProvider: allow(.documentLink) ? const .new() : null,
+      colorProvider: allow(.documentColor) ? const .bool(true) : null,
+      workspaceSymbolProvider: allow(.symbol) ? const .bool(true) : null,
       documentFormattingProvider: allow(.formatting) ? const .bool(true) : null,
       documentRangeFormattingProvider: allow(.rangeFormatting)
           ? const .bool(true)
@@ -82,21 +90,28 @@ final class CapabilitiesInferer {
       callHierarchyProvider: allow(.prepareCallHierarchy)
           ? const .bool(true)
           : null,
+      linkedEditingRangeProvider: allow(.linkedEditingRange)
+          ? const .bool(true)
+          : null,
+      monikerProvider: allow(.moniker) ? const .bool(true) : null,
       typeHierarchyProvider: allow(.prepareTypeHierarchy)
           ? const .bool(true)
           : null,
       inlineValueProvider: allow(.inlineValue) ? const .bool(true) : null,
       inlayHintProvider: allow(.inlayHint) ? const .bool(true) : null,
-      semanticTokensProvider:
-          (semanticTokensLegend != null &&
-              (allow(.full) || allow(.range) || allow(.delta)))
+      inlineCompletionProvider: allow(.inlineCompletion)
+          ? const .bool(true)
+          : null,
+      semanticTokensProvider: hasSemanticTokens
           ? .semanticTokensOptions(
               SemanticTokensOptions(
                 legend: semanticTokensLegend,
-                full: (allow(.full) || allow(.delta))
+                full:
+                    (allow(.semanticTokensFull) ||
+                        allow(.semanticTokensFullDelta))
                     ? const .bool(true)
                     : null,
-                range: allow(.range) ? const .bool(true) : null,
+                range: allow(.semanticTokensRange) ? const .bool(true) : null,
               ),
             )
           : null,
@@ -108,7 +123,6 @@ final class CapabilitiesInferer {
               ),
             )
           : null,
-
       workspace: hasWorkspaceMethods
           ? (
               workspaceFolders: const .new(supported: true),
@@ -133,19 +147,10 @@ final class CapabilitiesInferer {
   );
 }
 
+/// Extension adding capability inference directly on [LspServer].
 extension LspServerCapabilities on LspServer {
   /// Infers [ServerCapabilities] based on the handlers currently registered
-  /// on the server.
-  ///
-  /// This is useful during `initialize` to automatically announce supported
-  /// features to the client without manual synchronization of capabilities.
-  ///
-  /// [completionTriggerCharacters] controls which characters automatically
-  /// trigger completion requests. Defaults to `['.', ':', ' ']`.
-  /// [interFileDependencies] tells the client whether diagnostics in one file
-  /// can affect diagnostics in other files. Defaults to `true`.
-  /// [workspaceDiagnostics] tells the client the server supports workspace-wide
-  /// diagnostics. Defaults to `false`.
+  /// on this server.
   ServerCapabilities inferCapabilities({
     List<String> completionTriggerCharacters = const ['.', ':', ' '],
     bool interFileDependencies = true,
@@ -154,7 +159,7 @@ extension LspServerCapabilities on LspServer {
     bool completionResolveProvider = false,
     SemanticTokensLegend? semanticTokensLegend,
   }) => const CapabilitiesInferer().infer(
-    connection.registeredMethods.toList(growable: false),
+    connection.registeredMethods,
     completionTriggerCharacters: completionTriggerCharacters,
     interFileDependencies: interFileDependencies,
     workspaceDiagnostics: workspaceDiagnostics,

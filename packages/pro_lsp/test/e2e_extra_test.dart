@@ -151,7 +151,7 @@ void main() {
       );
       client.server.workspace.didChangeConfiguration(
         const DidChangeConfigurationParams(
-          settings: LSPAny.lSPObject({'k': LSPAny.string('v')}),
+          settings: LSPAny.lspObject({'k': LSPAny.string('v')}),
         ),
       );
       final p = await got.future.timeout(timeout);
@@ -503,7 +503,7 @@ void main() {
         configureServer: (server) {
           server.textDocument.onDidOpen((params, context) async {
             server.client.telemetry.event(
-              const LSPAny.lSPObject({'e': LSPAny.string('x')}),
+              const LSPAny.lspObject({'e': LSPAny.string('x')}),
             );
           });
         },

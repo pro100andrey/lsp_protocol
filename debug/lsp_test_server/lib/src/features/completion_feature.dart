@@ -10,6 +10,8 @@ final class CompletionFeature extends LspFeature {
     required TextDocumentManager docService,
   }) : _docService = docService;
 
+  static final _wordRegExp = RegExp('[a-zA-Z_][a-zA-Z0-9_]*');
+
   final TextDocumentManager _docService;
   final _logger = Logger('CompletionFeature');
 
@@ -132,15 +134,15 @@ final class CompletionFeature extends LspFeature {
 
     // 2. Extract words from the current document to offer context completions
     if (documentText != null && documentText.isNotEmpty) {
+      final seenLabels = <String>{
+        for (final item in completions) item.label,
+        'TODO',
+        'FIXME',
+      };
       final words = _extractWords(documentText);
-      final uniqueWords = words.toSet().toList(growable: false);
 
-      for (final word in uniqueWords) {
-        // Skip short words or words already covered by our presets
-        if (word.length < 2 ||
-            word == 'TODO' ||
-            word == 'FIXME' ||
-            completions.any((item) => item.label == word)) {
+      for (final word in words) {
+        if (word.length < 2 || !seenLabels.add(word)) {
           continue;
         }
 
@@ -162,13 +164,9 @@ final class CompletionFeature extends LspFeature {
 
   Set<String> _extractWords(String text) {
     final words = <String>{};
-    final regex = RegExp('[a-zA-Z_][a-zA-Z0-9_]*');
-    final matches = regex.allMatches(text);
-
-    for (final match in matches) {
+    for (final match in _wordRegExp.allMatches(text)) {
       words.add(match.group(0)!);
     }
-
     return words;
   }
 }

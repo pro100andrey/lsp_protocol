@@ -48,7 +48,7 @@ final class LspProgress {
             message: message,
             percentage: percentage,
             cancellable: cancellable,
-          ),
+          ).toJson(),
         ),
       ).toJson(),
     );
@@ -79,7 +79,7 @@ final class LspProgress {
             message: message,
             percentage: percentage,
             cancellable: cancellable,
-          ),
+          ).toJson(),
         ),
       ).toJson(),
     );
@@ -103,7 +103,7 @@ final class LspProgress {
       ProgressParams(
         token: _token,
         value: LSPAny.fromJson(
-          WorkDoneProgressEnd(message: message),
+          WorkDoneProgressEnd(message: message).toJson(),
         ),
       ).toJson(),
     );
@@ -151,7 +151,7 @@ final class WorkDoneProgressManager extends LspFeature {
     final token = ProgressToken.string('progress-${_nextProgressId++}');
 
     await connection.sendRequest(
-      RequestMethod.create,
+      RequestMethod.workDoneProgressCreate,
       WorkDoneProgressCreateParams(token: token).toJson(),
     );
 

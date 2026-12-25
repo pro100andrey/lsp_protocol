@@ -58,11 +58,11 @@ Future<void> runAnalyzer(String workingDir, Logger logger) => runProcess(
   ['analyze'],
 );
 
-/// Runs `build_runner build` in the given [workingDir].
+/// Runs `build_runner build --delete-conflicting-outputs` in [workingDir].
 Future<void> runBuildRunner(String workingDir, Logger logger) => runProcess(
   workingDir,
   logger,
   'Running build_runner in $workingDir...',
-  ['run', 'build_runner', 'build'],
+  ['run', 'build_runner', 'build', '--delete-conflicting-outputs'],
   onSuccess: (stdout) => logger.detail(stdout),
 );

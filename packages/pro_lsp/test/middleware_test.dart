@@ -1,4 +1,4 @@
-import 'package:pro_lsp/src/server/middleware.dart';
+import 'package:pro_lsp/src/connection/middleware.dart';
 import 'package:test/test.dart';
 
 void main() {

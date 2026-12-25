@@ -47,8 +47,6 @@ final class ModelResolver {
     );
   }
 
-  // Helpers used by both passes
-
   /// Converts a [MetaReference] to a [ResolvedType].
   /// Must be called during pass 2 (registry is complete).
   ResolvedType resolveRef(
@@ -84,12 +82,10 @@ final class ModelResolver {
       value: resolveRef(value, parentName: parentName, fieldName: fieldName),
     ),
     OrRef() => _resolveOr(ref, parentName: parentName, fieldName: fieldName),
-    AndRef(:final items) => UnionType(
-      items: items
-          .map(
-            (i) => resolveRef(i, parentName: parentName, fieldName: fieldName),
-          )
-          .toList(growable: false),
+    AndRef(:final items) => _resolveAnd(
+      items,
+      parentName: parentName,
+      fieldName: fieldName,
     ),
     TupleRef(:final items) => TupleType(
       items: items
@@ -106,7 +102,59 @@ final class ModelResolver {
     StringLiteralRef(:final value) => StringLiteralType(value: value),
   };
 
-  // Private resolution helpers
+  /// Resolves an [AndRef] (intersection type).
+  ///
+  /// When all items are structural ([ClassType] or [InlineRecord]), merges
+  /// their properties (including inherited ones, deduplicating by name) into a
+  /// single [InlineRecord]. Otherwise falls back to a [UnionType].
+  ResolvedType _resolveAnd(
+    List<MetaReference> items, {
+    required String parentName,
+    required String fieldName,
+  }) {
+    final resolvedItems = items
+        .map(
+          (i) => resolveRef(i, parentName: parentName, fieldName: fieldName),
+        )
+        .toList(growable: false);
+
+    final allStructural = resolvedItems.every(
+      (item) => item is ClassType || item is InlineRecord,
+    );
+    if (!allStructural) {
+      return UnionType(items: resolvedItems);
+    }
+
+    final merged = <String, ResolvedProperty>{};
+    void collectClass(ResolvedClass cls, Set<String> visited) {
+      if (!visited.add(cls.name)) {
+        return;
+      }
+      for (final ext in cls.extends$) {
+        collectClass(ext.ref, visited);
+      }
+      for (final mix in cls.mixins$) {
+        collectClass(mix.ref, visited);
+      }
+      for (final prop in cls.properties) {
+        merged[prop.name] = prop;
+      }
+    }
+
+    for (final item in resolvedItems) {
+      switch (item) {
+        case ClassType(:final ref):
+          collectClass(ref, <String>{});
+        case InlineRecord(:final fields):
+          for (final f in fields) {
+            merged[f.name] = f;
+          }
+        default:
+      }
+    }
+
+    return InlineRecord(fields: merged.values.toList(growable: false));
+  }
 
   /// Resolves an [OrRef] to either a [NullableType] (for T | null) or a
   /// [UnionType] (for multiple non-null types).
@@ -117,7 +165,6 @@ final class ModelResolver {
   }) {
     final items = ref.items;
 
-    // Detect OrRef([T, null]) → NullableType(T)
     final nullItems = items.where(_isNull).toList(growable: false);
     final nonNullItems = items
         .where((i) => !_isNull(i))
@@ -133,7 +180,6 @@ final class ModelResolver {
       );
     }
 
-    // Multiple non-null types → UnionType
     return UnionType(
       items: items
           .map(
@@ -147,9 +193,6 @@ final class ModelResolver {
     );
   }
 
-  /// Returns an [InlineRecord] directly from a [LiteralRef] — no named class
-  /// is created.  json_serializable generates `_$recordConvert` for record
-  /// fields automatically.
   ResolvedType _resolveLiteral(
     LiteralRef ref, {
     required String parentName,
@@ -175,13 +218,11 @@ final class ModelResolver {
     return InlineRecord(fields: fields);
   }
 
-  /// Returns true if [ref] represents a `null` type.
   static bool _isNull(MetaReference ref) => switch (ref) {
     BaseRef(name: 'null') => true,
     _ => false,
   };
 
-  /// Maps LSP base type names to their Dart equivalents.
   static String _baseRefToDart(String name) => switch (name) {
     'string' => 'String',
     'integer' || 'uinteger' => 'int',
@@ -191,14 +232,12 @@ final class ModelResolver {
     'URI' || 'DocumentUri' => 'String',
     'RegExp' => 'String',
     'LSPAny' => 'Object?',
-    _ => name, // fallback: keep as-is
+    _ => name,
   };
 }
 
 // Pass 1 — register shell declarations
 
-/// First resolution pass: creates shell [ResolvedDecl] objects and populates
-/// the registry with all named declarations (classes, enums, aliases).
 final class _RegisterPass extends MetaVisitor {
   _RegisterPass(this._r);
   final ModelResolver _r;
@@ -217,7 +256,6 @@ final class _RegisterPass extends MetaVisitor {
 
     _r._registry[structure.name] = cls;
     _r._classes.add(cls);
-    // Do NOT walk children in pass 1
   }
 
   @override
@@ -258,7 +296,6 @@ final class _RegisterPass extends MetaVisitor {
 
   @override
   void visitTypeAlias(MetaTypeAlias typeAlias) {
-    // Shell with placeholder type; resolved in pass 2
     final alias = ResolvedAlias(
       name: typeAlias.name,
       type: const DartCoreType(dartName: 'Object?'),
@@ -272,7 +309,6 @@ final class _RegisterPass extends MetaVisitor {
     _r._aliases.add(alias);
   }
 
-  // Skip requests/notifications — they don't produce named declarations
   @override
   void visitRequest(MetaRequest request) {}
 
@@ -282,8 +318,6 @@ final class _RegisterPass extends MetaVisitor {
 
 // Pass 2 — resolve all MetaReference → ResolvedType
 
-/// Second resolution pass: fills in all resolved type fields by resolving
-/// every [MetaReference] against the registry populated in pass 1.
 final class _ResolvePass extends MetaVisitor {
   _ResolvePass(this._r);
   final ModelResolver _r;
@@ -331,15 +365,12 @@ final class _ResolvePass extends MetaVisitor {
     if (alias is! ResolvedAlias) {
       return;
     }
-    // Mutate in-place so every AliasType(ref=alias) reference in structures
-    // automatically sees the resolved type — regardless of visit order.
     alias.type = _r.resolveRef(
       typeAlias.type,
       parentName: typeAlias.name,
     );
   }
 
-  // Enumerations: all member data captured in pass 1 — nothing to resolve.
   @override
   void visitEnumeration(MetaEnumeration enumeration) {}
 

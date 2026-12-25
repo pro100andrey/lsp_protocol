@@ -85,10 +85,16 @@ void main() {
     });
 
     group('isNotificationAllowed', () {
-      test('uninitialized allows only exit', () {
+      test('uninitialized allows only exit and cancelRequest', () {
         expect(
           LspState.uninitialized.isNotificationAllowed(
             NotificationMethod.exit,
+          ),
+          isTrue,
+        );
+        expect(
+          LspState.uninitialized.isNotificationAllowed(
+            NotificationMethod.cancelRequest,
           ),
           isTrue,
         );
@@ -106,10 +112,22 @@ void main() {
         );
       });
 
-      test('initializing allows only exit', () {
+      test('initializing allows exit, cancelRequest, and progress cancel', () {
         expect(
           LspState.initializing.isNotificationAllowed(
             NotificationMethod.exit,
+          ),
+          isTrue,
+        );
+        expect(
+          LspState.initializing.isNotificationAllowed(
+            NotificationMethod.cancelRequest,
+          ),
+          isTrue,
+        );
+        expect(
+          LspState.initializing.isNotificationAllowed(
+            NotificationMethod.workDoneProgressCancel,
           ),
           isTrue,
         );
@@ -148,10 +166,16 @@ void main() {
         );
       });
 
-      test('shuttingDown allows only exit', () {
+      test('shuttingDown allows exit and cancelRequest', () {
         expect(
           LspState.shuttingDown.isNotificationAllowed(
             NotificationMethod.exit,
+          ),
+          isTrue,
+        );
+        expect(
+          LspState.shuttingDown.isNotificationAllowed(
+            NotificationMethod.cancelRequest,
           ),
           isTrue,
         );

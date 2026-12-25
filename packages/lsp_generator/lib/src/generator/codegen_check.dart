@@ -1,42 +1,33 @@
 part of 'codegen_type.dart';
 
 /// Code generation utilities for checking JSON values against resolved Dart
-/// types during deserialization. Provides methods to generate type guards,
-/// wire conversion expressions, and structural validation checks.
+/// types during deserialization and converting values to wire format.
 extension ResolvedTypeCheckX on ResolvedType {
-  /// Returns true if this type has a `toJson()` method for serialization,
-  /// including classes, aliases pointing to known types or custom enum values,
-  /// and enums with custom value support.
+  /// Returns true if this type has a `toJson()` method for serialization.
   bool hasToJson(CodegenContext ctx) => switch (nonNull) {
     ClassType() => true,
-
     AliasType(:final ref) =>
       ref.name == 'LSPAny' ||
           ctx.classNames.contains(ref.name) ||
           ctx.sealedUnionNames.contains(ref.name) ||
           ctx.scalarUnionNames.contains(ref.name) ||
-          ctx.state.enumerations.any(
-            (e) => e.name == ref.name && e.supportsCustomValues,
-          ),
-
+          (ctx.enumMap[ref.name]?.supportsCustomValues ?? false),
     EnumType(:final ref) => ref.supportsCustomValues,
     _ => false,
   };
 
-  /// Returns true if this type represents a closed enum (without custom values)
+  /// Returns true if this type is a closed enum (without custom values).
   bool isClosedEnum(CodegenContext ctx) => switch (nonNull) {
     EnumType(:final ref) => !ref.supportsCustomValues,
-
-    AliasType(:final ref) => ctx.state.enumerations.any(
-      (e) => e.name == ref.name && !e.supportsCustomValues,
-    ),
-
+    AliasType(:final ref) => switch (ctx.enumMap[ref.name]) {
+      final en? => !en.supportsCustomValues,
+      null => false,
+    },
     _ => false,
   };
 
   /// Generates an expression to convert a value to its wire (JSON)
-  /// representation, calling `toJson()` on classes, `.value` on closed enums,
-  /// and recursively processing tuples and lists with custom types.
+  /// representation.
   Expression toWireExpression(Expression expr, CodegenContext ctx) {
     final isNullable = this is NullableType;
     final actual = nonNull;
@@ -82,9 +73,7 @@ extension ResolvedTypeCheckX on ResolvedType {
     };
   }
 
-  /// Generates a boolean expression that checks if [val] is valid for this
-  /// type, including type checks, structural checks for classes/inline records,
-  /// union member validation, and list/tuple element verification.
+  /// Generates a boolean expression checking whether [val] matches this type.
   Expression checkExpression(
     Expression val,
     CodegenContext ctx, [
@@ -92,11 +81,8 @@ extension ResolvedTypeCheckX on ResolvedType {
     UnionType? parentUnion,
   ]) => switch (nonNull) {
     DartCoreType(dartName: 'Object?') => literalTrue,
-
     DartCoreType(dartName: 'Null') => val.equalTo(literalNull),
-
     DartCoreType(:final dartName) => val.isA(refer(dartName)),
-
     ClassType(:final ref) =>
       val
           .isA(refer(ref.name))
@@ -105,21 +91,19 @@ extension ResolvedTypeCheckX on ResolvedType {
               nonNull,
               structChecks,
               val,
-              val.isA(refer('Map<String, dynamic>')),
               ctx,
               parentUnion,
             ),
           ),
-
+    // Open enums are extension types erased to their representation primitive.
+    EnumType(:final ref) when ref.supportsCustomValues => val.isA(
+      refer(ref.valueType),
+    ),
     EnumType(:final ref) =>
       val.isA(refer(ref.name)).or(val.isA(refer(ref.valueType))),
-
     AliasType(:final ref) =>
-      ctx.state.aliases
-          .firstWhere((a) => a.name == ref.name)
-          .type
+      (ctx.aliasMap[ref.name]?.type ?? const DartCoreType(dartName: 'Object'))
           .checkExpression(val, ctx, structChecks, parentUnion),
-
     UnionType(:final items) =>
       items
           .skip(1)
@@ -129,7 +113,6 @@ extension ResolvedTypeCheckX on ResolvedType {
               item.checkExpression(val, ctx, structChecks, parentUnion),
             ),
           ),
-
     ListType(:final element) => _checkListType(
       val,
       element,
@@ -138,16 +121,13 @@ extension ResolvedTypeCheckX on ResolvedType {
       ctx,
     ),
     MapType() => val.isA(refer('Map<String, dynamic>')),
-
     InlineRecord() => _buildStructCheck(
       nonNull,
       structChecks,
       val,
-      val.isA(refer('Map<String, dynamic>')),
       ctx,
       parentUnion,
     ),
-
     TupleType(:final items) =>
       val
           .isA(refer('List'))
@@ -158,13 +138,10 @@ extension ResolvedTypeCheckX on ResolvedType {
               parentUnion,
             ).property('length').equalTo(literalNum(items.length)),
           ),
-
-    StringLiteralType() => val.isA(refer('String')),
+    StringLiteralType(:final value) => val.equalTo(literalString(value)),
     _ => val.isA(refer('Object')),
   };
 
-  /// Generates a check expression for list types, with special handling for
-  /// union types containing multiple lists to disambiguate by first element.
   Expression _checkListType(
     Expression val,
     ResolvedType element,
@@ -174,9 +151,7 @@ extension ResolvedTypeCheckX on ResolvedType {
   ) {
     if (parentUnion != null) {
       ResolvedType resolveAlias(ResolvedType t) => switch (t.nonNull) {
-        AliasType(:final ref) =>
-          ctx.state.aliases.firstWhereOrNull((a) => a.name == ref.name)?.type ??
-              t.nonNull,
+        AliasType(:final ref) => ctx.aliasMap[ref.name]?.type ?? t.nonNull,
         _ => t.nonNull,
       };
 
@@ -186,16 +161,9 @@ extension ResolvedTypeCheckX on ResolvedType {
 
       if (hasMultipleLists) {
         final isList = val.isA(refer('List'));
-        final isEmpty = _nullSafeCast(
-          val,
-          refer('List'),
-          parentUnion,
-        ).property('isEmpty');
-        final firstItem = _nullSafeCast(
-          val,
-          refer('List'),
-          parentUnion,
-        ).property('first');
+        final listRef = _nullSafeCast(val, refer('List'), parentUnion);
+        final isEmpty = listRef.property('isEmpty');
+        final firstItem = listRef.property('first');
         final elementCheck = element.checkExpression(
           firstItem,
           ctx,
@@ -210,14 +178,10 @@ extension ResolvedTypeCheckX on ResolvedType {
     return val.isA(refer('List'));
   }
 
-  /// Generates a structural check for classes and inline records, validating
-  /// against [structChecks] for discriminated unions or falling back to
-  /// required property checks.
   Expression _buildStructCheck(
     ResolvedType actual,
     List<CodegenUnionCheck>? structChecks,
     Expression val,
-    Expression fallback,
     CodegenContext ctx,
     UnionType? parentUnion,
   ) {
@@ -229,45 +193,48 @@ extension ResolvedTypeCheckX on ResolvedType {
       if (check != null) {
         final mapRef = refer('Map<String, dynamic>');
         final isMap = val.isA(mapRef);
+        final mapVal = _nullSafeCast(val, mapRef, parentUnion);
 
         if (check.fieldName.isNotEmpty) {
-          final mapVal = _nullSafeCast(val, mapRef, parentUnion);
           if (check.literalValue != null) {
             final hasLiteral = mapVal
                 .index(literalString(check.fieldName))
                 .equalTo(literalString(check.literalValue!));
-
             return isMap.and(hasLiteral);
-          } else {
-            final hasKey = mapVal.property('containsKey').call([
-              literalString(check.fieldName),
-            ]);
-
-            return isMap.and(hasKey);
           }
-        } else {
-          var cond = isMap;
+          final hasKey = mapVal.property('containsKey').call([
+            literalString(check.fieldName),
+          ]);
+          return isMap.and(hasKey);
+        }
 
-          for (final other in structChecks) {
-            if (other != check && other.fieldName.isNotEmpty) {
-              final mapVal = _nullSafeCast(val, mapRef, parentUnion);
+        // Else-variant: require own required properties AND exclude all other
+        // discriminated variants.
+        var cond = _buildRequiredPropertiesCheck(actual, val, ctx, parentUnion);
+        for (final other in structChecks) {
+          if (other != check && other.fieldName.isNotEmpty) {
+            if (other.literalValue != null) {
+              final hasOtherLiteral = mapVal
+                  .index(literalString(other.fieldName))
+                  .equalTo(literalString(other.literalValue!));
+              cond = cond.and(hasOtherLiteral.negate());
+            } else {
               final hasKey = mapVal.property('containsKey').call([
                 literalString(other.fieldName),
               ]);
-
               cond = cond.and(hasKey.negate());
             }
           }
-
-          return cond;
         }
+        return cond;
       }
     }
     return _buildRequiredPropertiesCheck(actual, val, ctx, parentUnion);
   }
 
-  /// Generates a check expression that validates all required (non-optional)
-  /// properties exist as keys in the JSON map.
+  /// Validates all required (non-optional) properties — including inherited
+  /// properties from `extends$` and `mixins$` — and checks exact values for
+  /// required [StringLiteralType] fields.
   Expression _buildRequiredPropertiesCheck(
     ResolvedType type,
     Expression val,
@@ -276,32 +243,35 @@ extension ResolvedTypeCheckX on ResolvedType {
   ) {
     final actual = type.nonNull;
 
-    final reqs = switch (actual) {
+    final reqProps = switch (actual) {
       ClassType(:final ref) =>
-        ctx.classMap[ref.name]?.properties
-                .where((p) => !p.optional)
-                .map((p) => p.name)
-                .toList() ??
-            [],
-
+        ctx
+            .allProperties(ref)
+            .where((p) => !p.optional)
+            .toList(growable: false),
       InlineRecord(:final fields) =>
-        fields.where((f) => !f.optional).map((f) => f.name).toList(),
-      _ => <String>[],
+        fields.where((f) => !f.optional).toList(growable: false),
+      _ => const <ResolvedProperty>[],
     };
 
     final mapRef = refer('Map<String, dynamic>');
-
-    if (reqs.isEmpty) {
-      return val.isA(mapRef);
+    var cond = val.isA(mapRef);
+    if (reqProps.isEmpty) {
+      return cond;
     }
 
-    var cond = val.isA(mapRef);
     final mapVal = _nullSafeCast(val, mapRef, parentUnion);
-
-    for (final req in reqs) {
-      cond = cond.and(
-        mapVal.property('containsKey').call([literalString(req)]),
-      );
+    for (final req in reqProps) {
+      final propType = req.type.nonNull;
+      if (propType case StringLiteralType(:final value)) {
+        cond = cond.and(
+          mapVal.index(literalString(req.name)).equalTo(literalString(value)),
+        );
+      } else {
+        cond = cond.and(
+          mapVal.property('containsKey').call([literalString(req.name)]),
+        );
+      }
     }
 
     return cond;
@@ -313,11 +283,7 @@ extension ResolvedTypeCheckX on ResolvedType {
     UnionType? parentUnion,
   ) {
     final hasNull =
-        parentUnion != null &&
-        parentUnion.items.any(
-          (item) => item is DartCoreType && item.dartName == 'Null',
-        );
-
+        parentUnion != null && CodegenContext.unionHasNull(parentUnion);
     final isValueRef = val is Reference && val.symbol == 'value';
 
     if (isValueRef && !hasNull) {

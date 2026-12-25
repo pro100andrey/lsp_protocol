@@ -1,15 +1,15 @@
 part of 'codegen_type.dart';
 
-/// Context object holding resolved type information and helper methods for
-/// code generation, including class/union name sets, property resolution,
-/// and union type classification logic.
+/// Context object holding resolved type information and O(1) lookup maps for
+/// code generation, union classification, and structural discrimination.
 final class CodegenContext {
   CodegenContext(this.state)
     : classNames = state.classes.map((c) => c.name).toSet(),
       classMap = {for (final c in state.classes) c.name: c},
+      enumMap = {for (final e in state.enumerations) e.name: e},
+      aliasMap = {for (final a in state.aliases) a.name: a},
       sealedUnionNames = <String>{},
       scalarUnionNames = <String>{} {
-    // 1. sealed union names
     for (final alias in state.aliases) {
       if (classNames.contains(alias.name)) {
         continue;
@@ -19,12 +19,13 @@ final class CodegenContext {
         sealedUnionNames.add(alias.name);
       }
     }
-    // 2. scalar union names
     for (final name in sealedUnionNames) {
-      final alias = state.aliases.firstWhere((a) => a.name == name);
-      final ut = alias.type is UnionType ? alias.type as UnionType : null;
-      if (ut != null && classifyUnion(ut) == .scalar) {
-        scalarUnionNames.add(name);
+      final alias = aliasMap[name];
+      if (alias != null) {
+        if (alias.type case final UnionType ut
+            when classifyUnion(ut) == .scalar) {
+          scalarUnionNames.add(name);
+        }
       }
     }
   }
@@ -35,13 +36,41 @@ final class CodegenContext {
   final Set<String> scalarUnionNames;
   final Map<String, List<ResolvedProperty>> _allPropertiesCache = {};
   final Map<String, ResolvedClass> classMap;
+  final Map<String, ResolvedEnum> enumMap;
+  final Map<String, ResolvedAlias> aliasMap;
+
+  /// Returns true if [union] contains the `Null` core type.
+  static bool unionHasNull(UnionType union) => union.items.any(
+    (item) => item is DartCoreType && item.dartName == 'Null',
+  );
+
+  /// Returns true if alias [name] refers to a union whose representation
+  /// includes `null`.
+  bool aliasUnionHasNull(String name) {
+    final alias = aliasMap[name];
+    if (alias != null && alias.type is UnionType) {
+      return unionHasNull(alias.type as UnionType);
+    }
+    return false;
+  }
+
+  /// Returns true if [t] is erased at runtime to its representation type
+  /// (i.e. a union `extension type` or an open enum `extension type`).
+  bool isErasedExtensionType(ResolvedType t) => switch (t.nonNull) {
+    AliasType(:final ref) =>
+      sealedUnionNames.contains(ref.name) ||
+          (enumMap[ref.name]?.supportsCustomValues ?? false),
+    EnumType(:final ref) => ref.supportsCustomValues,
+    _ => false,
+  };
 
   /// Returns all properties of [cls] including inherited properties from
   /// superclasses and mixins, with duplicates removed and properties from
   /// the class itself taking precedence. Results are cached.
   List<ResolvedProperty> allProperties(ResolvedClass cls) {
-    if (_allPropertiesCache.containsKey(cls.name)) {
-      return _allPropertiesCache[cls.name]!;
+    final cached = _allPropertiesCache[cls.name];
+    if (cached != null) {
+      return cached;
     }
 
     final visited = <String>{};
@@ -70,8 +99,7 @@ final class CodegenContext {
     return _allPropertiesCache[cls.name] = helper(cls);
   }
 
-  /// Classifies a [UnionType] into one of the [CodegenUnionKind] categories
-  /// based on its member types (scalar, struct, list, or mixed).
+  /// Classifies a [UnionType] into one of the [CodegenUnionKind] categories.
   CodegenUnionKind classifyUnion(UnionType u) {
     final scalars = u.items.where((t) => t is DartCoreType || t is TupleType);
     final structs = u.items.where((t) => t is ClassType || t is InlineRecord);
@@ -111,44 +139,42 @@ final class CodegenContext {
     return .mixed;
   }
 
-  /// Classifies a union containing scalars and structs as either
-  /// [CodegenUnionKind.scalarStruct] or [CodegenUnionKind.mixed] based on
-  /// whether all structs share the same discriminator key.
   CodegenUnionKind _classifyScalarStruct(List<ResolvedType> structs) {
     final uniqueStructs = structs.map(singleStructKey).toSet();
-
     return uniqueStructs.length == 1 ? .scalarStruct : .mixed;
   }
 
-  /// Classifies a union containing multiple structs as either
-  /// [CodegenUnionKind.structStruct] or [CodegenUnionKind.mixed] based on
-  /// whether structs have distinct discriminator keys.
   CodegenUnionKind _classifyStructStruct(List<ResolvedType> structs) {
     final uniqueStructs = structs.map(singleStructKey).toSet();
-
     return uniqueStructs.length >= 2 ? .structStruct : .mixed;
   }
 
   String singleStructKey(ResolvedType t) => switch (t) {
     ClassType(:final ref) => ref.name,
     InlineRecord(:final fields) =>
-      'Record(${fields.map((f) => f.name).join(',')})',
+      'Record(${fields.map(
+        (f) => "${f.name}${f.optional ? '?' : ''}",
+      ).join(',')})',
     _ => t.toString(),
   };
 
-  /// Finds a structural discriminator for a list of [variants], returning
-  /// [CodegenUnionCheck] objects that can be used to distinguish between
-  /// union members via field names or literal values. Returns null if no
-  /// discriminator can be determined.
+  /// Finds structural discriminators for a list of struct [variants].
+  ///
+  /// Strategy:
+  /// 1. If a variant has a non-optional [StringLiteralType] property whose
+  ///    `(fieldName, literalValue)` cannot match any other variant in the union
+  ///    (even when other variants omit that field — e.g. `CreateFile` /
+  ///    `RenameFile` / `DeleteFile` alongside `TextDocumentEdit`), use that
+  ///    exact literal check.
+  /// 2. Otherwise, pick a required property unique to the variant.
+  /// 3. At most one variant may fall through as the `elseVariant` (which is
+  ///    only appended when actually present).
   List<CodegenUnionCheck>? findStructDiscriminator(
     List<ResolvedType> variants,
   ) {
     final seen = <String>{};
     final unique = variants
-        .where((t) {
-          final key = singleStructKey(t);
-          return seen.add(key);
-        })
+        .where((t) => seen.add(singleStructKey(t)))
         .toList(growable: false);
 
     if (unique.length < 2) {
@@ -164,36 +190,45 @@ final class CodegenContext {
         },
     ];
 
-    final commonRequired = requiredSets.reduce((a, b) => a.intersection(b));
+    // Pass 1: unique non-optional StringLiteralType discriminators (handles
+    // both common-field tagged unions and partially tagged unions like
+    // WorkspaceEditDocumentChangesItem).
+    final checks = <CodegenUnionCheck>[];
+    final unmatchedIndices = <int>[];
 
-    for (final propName in commonRequired) {
-      final literals = <String>[];
-      var valid = true;
-      for (final m in propMaps) {
-        final t = m[propName]?.type;
-        if (t case StringLiteralType(:final value)) {
-          literals.add(value);
-        } else {
-          valid = false;
-          break;
+    for (var i = 0; i < unique.length; i++) {
+      CodegenUnionCheck? literalCheck;
+      for (final propName in requiredSets[i]) {
+        final type = propMaps[i][propName]?.type.nonNull;
+        if (type case StringLiteralType(:final value)) {
+          final isUniqueLiteral = _isLiteralUniqueToVariant(
+            i,
+            propName,
+            value,
+            propMaps,
+          );
+          if (isUniqueLiteral) {
+            literalCheck = (
+              variant: unique[i],
+              fieldName: propName,
+              literalValue: value,
+            );
+            break;
+          }
         }
       }
 
-      if (valid && literals.toSet().length == unique.length) {
-        return [
-          for (var i = 0; i < unique.length; i++)
-            (
-              variant: unique[i],
-              fieldName: propName,
-              literalValue: literals[i],
-            ),
-        ];
+      if (literalCheck != null) {
+        checks.add(literalCheck);
+      } else {
+        unmatchedIndices.add(i);
       }
     }
 
-    final checks = <CodegenUnionCheck>[];
+    // Pass 2: for variants without a unique literal tag, look for a required
+    // property absent from all other variants' required sets.
     ResolvedType? elseVariant;
-    for (var i = 0; i < unique.length; i++) {
+    for (final i in unmatchedIndices) {
       final otherRequired = <String>{};
       for (var j = 0; j < unique.length; j++) {
         if (j != i) {
@@ -215,17 +250,43 @@ final class CodegenContext {
         ));
       }
     }
-    checks.add((
-      variant: elseVariant ?? unique.last,
-      fieldName: '',
-      literalValue: null,
-    ));
+
+    if (elseVariant != null) {
+      checks.add((
+        variant: elseVariant,
+        fieldName: '',
+        literalValue: null,
+      ));
+    }
 
     return checks;
   }
 
-  /// Returns a map of property names to [ResolvedProperty] objects for a
-  /// [variant], including inherited properties for classes.
+  bool _isLiteralUniqueToVariant(
+    int variantIdx,
+    String propName,
+    String literalValue,
+    List<Map<String, ResolvedProperty>> propMaps,
+  ) {
+    for (var j = 0; j < propMaps.length; j++) {
+      if (j == variantIdx) {
+        continue;
+      }
+      final otherProp = propMaps[j][propName];
+      if (otherProp == null) {
+        continue; // Other variant does not have this property at all.
+      }
+      final otherType = otherProp.type.nonNull;
+      if (otherType case StringLiteralType(
+        :final value,
+      ) when value != literalValue) {
+        continue; // Disjoint literal value.
+      }
+      return false; // Same literal or non-literal type could collide.
+    }
+    return true;
+  }
+
   Map<String, ResolvedProperty> _variantPropertiesMap(ResolvedType variant) =>
       switch (variant) {
         ClassType(:final ref) => {
@@ -238,25 +299,14 @@ final class CodegenContext {
 
 /// Categories for classifying union types based on their member types.
 enum CodegenUnionKind {
-  /// Union containing only scalar types (primitives, tuples of scalars).
   scalar,
-
-  /// Union containing scalars and structs with a shared discriminator key.
   scalarStruct,
-
-  /// Union containing lists and structs.
   structList,
-
-  /// Union containing multiple structs with distinct discriminator keys.
   structStruct,
-
-  /// Union with mixed or ambiguous member types.
   mixed,
 }
 
-/// A check for distinguishing between union variants, containing a variant
-/// type, an optional field name discriminator, and an optional literal
-/// value to match against.
+/// A check for distinguishing between union variants.
 typedef CodegenUnionCheck = ({
   ResolvedType variant,
   String fieldName,

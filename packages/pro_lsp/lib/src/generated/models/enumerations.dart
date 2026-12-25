@@ -631,19 +631,19 @@ extension type const PositionEncodingKind(String value) {
       PositionEncodingKind(json as String);
 
   /// Character offsets count UTF-8 code units (e.g. bytes).
-  static const uTF8 = PositionEncodingKind('utf-8');
+  static const utf8 = PositionEncodingKind('utf-8');
 
   /// Character offsets count UTF-16 code units.
   ///
   /// This is the default and must always be supported by servers
-  static const uTF16 = PositionEncodingKind('utf-16');
+  static const utf16 = PositionEncodingKind('utf-16');
 
   /// Character offsets count UTF-32 code units.
   ///
   /// Implementation note: these are the same as Unicode codepoints, so this
   /// `PositionEncodingKind` may also be used for an encoding-agnostic
   /// representation of character offsets.
-  static const uTF32 = PositionEncodingKind('utf-32');
+  static const utf32 = PositionEncodingKind('utf-32');
 
   String toJson() => value;
 }

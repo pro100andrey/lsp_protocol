@@ -41,9 +41,43 @@ extension type const Definition._(Object value) {
       ? value as List<Location>
       : isLocationList
       ? (value as List)
-            .map((e) => Location.fromJson(e as Map<String, dynamic>))
+            .map(
+              (e) => e is Location
+                  ? e
+                  : Location.fromJson(e as Map<String, dynamic>),
+            )
             .toList()
       : null;
+
+  /// Exhaustively matches this `Definition` union against all variants.
+  R when<R>({
+    required R Function(Location value) location,
+    required R Function(List<Location> value) locationList,
+  }) {
+    if (asLocation case final v?) {
+      return location(v);
+    }
+    if (asLocationList case final v?) {
+      return locationList(v);
+    }
+    throw FormatException('Invalid Definition union value: $value');
+  }
+
+  /// Matches this `Definition` union against the provided callbacks,
+  /// falling back to [orElse].
+  R maybeWhen<R>({
+    required R Function() orElse,
+    R Function(Location value)? location,
+    R Function(List<Location> value)? locationList,
+  }) {
+    if (asLocation case final v?) {
+      return location != null ? location(v) : orElse();
+    }
+    if (asLocationList case final v?) {
+      return locationList != null ? locationList(v) : orElse();
+    }
+    return orElse();
+  }
 }
 
 /// The LSP any type. Please note that strictly speaking a property with the
@@ -55,9 +89,9 @@ extension type const Definition._(Object value) {
 extension type const LSPAny._(Object? value) {
   const factory LSPAny.fromJson(Object? json) = LSPAny._;
 
-  const factory LSPAny.lSPObject(LSPObject value) = LSPAny._;
+  const factory LSPAny.lspObject(LSPObject value) = LSPAny._;
 
-  const factory LSPAny.lSPArray(LSPArray value) = LSPAny._;
+  const factory LSPAny.lspArray(LSPArray value) = LSPAny._;
 
   const factory LSPAny.string(String value) = LSPAny._;
 
@@ -98,6 +132,76 @@ extension type const LSPAny._(Object? value) {
   bool get isNull => value == null;
 
   Object? get asNull => null;
+
+  /// Exhaustively matches this `LSPAny` union against all variants.
+  R when<R>({
+    required R Function(LSPObject value) lspObject,
+    required R Function(LSPArray value) lspArray,
+    required R Function(String value) string,
+    required R Function(int value) int,
+    required R Function(double value) double,
+    required R Function(bool value) bool,
+    required R Function() nullValue,
+  }) {
+    if (isNull) {
+      return nullValue();
+    }
+    if (asString case final v?) {
+      return string(v);
+    }
+    if (asInt case final v?) {
+      return int(v);
+    }
+    if (asDouble case final v?) {
+      return double(v);
+    }
+    if (asBool case final v?) {
+      return bool(v);
+    }
+    if (asLSPObject case final v?) {
+      return lspObject(v);
+    }
+    if (asLSPArray case final v?) {
+      return lspArray(v);
+    }
+    throw FormatException('Invalid LSPAny union value: $value');
+  }
+
+  /// Matches this `LSPAny` union against the provided callbacks,
+  /// falling back to [orElse].
+  R maybeWhen<R>({
+    required R Function() orElse,
+    R Function(LSPObject value)? lspObject,
+    R Function(LSPArray value)? lspArray,
+    R Function(String value)? string,
+    R Function(int value)? int,
+    R Function(double value)? double,
+    R Function(bool value)? bool,
+    R Function()? nullValue,
+  }) {
+    if (isNull) {
+      return nullValue != null ? nullValue() : orElse();
+    }
+    if (asString case final v?) {
+      return string != null ? string(v) : orElse();
+    }
+    if (asInt case final v?) {
+      return int != null ? int(v) : orElse();
+    }
+    if (asDouble case final v?) {
+      return double != null ? double(v) : orElse();
+    }
+    if (asBool case final v?) {
+      return bool != null ? bool(v) : orElse();
+    }
+    if (asLSPObject case final v?) {
+      return lspObject != null ? lspObject(v) : orElse();
+    }
+    if (asLSPArray case final v?) {
+      return lspArray != null ? lspArray(v) : orElse();
+    }
+    return orElse();
+  }
 }
 
 /// The declaration of a symbol representation as one or many `locations`.
@@ -129,9 +233,43 @@ extension type const Declaration._(Object value) {
       ? value as List<Location>
       : isLocationList
       ? (value as List)
-            .map((e) => Location.fromJson(e as Map<String, dynamic>))
+            .map(
+              (e) => e is Location
+                  ? e
+                  : Location.fromJson(e as Map<String, dynamic>),
+            )
             .toList()
       : null;
+
+  /// Exhaustively matches this `Declaration` union against all variants.
+  R when<R>({
+    required R Function(Location value) location,
+    required R Function(List<Location> value) locationList,
+  }) {
+    if (asLocation case final v?) {
+      return location(v);
+    }
+    if (asLocationList case final v?) {
+      return locationList(v);
+    }
+    throw FormatException('Invalid Declaration union value: $value');
+  }
+
+  /// Matches this `Declaration` union against the provided callbacks,
+  /// falling back to [orElse].
+  R maybeWhen<R>({
+    required R Function() orElse,
+    R Function(Location value)? location,
+    R Function(List<Location> value)? locationList,
+  }) {
+    if (asLocation case final v?) {
+      return location != null ? location(v) : orElse();
+    }
+    if (asLocationList case final v?) {
+      return locationList != null ? locationList(v) : orElse();
+    }
+    return orElse();
+  }
 }
 
 /// Inline value information can be provided by different means: - directly as a
@@ -182,6 +320,7 @@ extension type const InlineValue._(Object value) {
   bool get isEvaluatableExpression =>
       value is InlineValueEvaluatableExpression ||
       value is Map<String, dynamic> &&
+          (value as Map<String, dynamic>).containsKey('range') &&
           !(value as Map<String, dynamic>).containsKey('text') &&
           !(value as Map<String, dynamic>).containsKey('caseSensitiveLookup');
 
@@ -191,6 +330,47 @@ extension type const InlineValue._(Object value) {
       : isEvaluatableExpression
       ? InlineValueEvaluatableExpression.fromJson(value as Map<String, dynamic>)
       : null;
+
+  /// Exhaustively matches this `InlineValue` union against all variants.
+  R when<R>({
+    required R Function(InlineValueText value) text,
+    required R Function(InlineValueVariableLookup value) variableLookup,
+    required R Function(InlineValueEvaluatableExpression value)
+    evaluatableExpression,
+  }) {
+    if (asText case final v?) {
+      return text(v);
+    }
+    if (asVariableLookup case final v?) {
+      return variableLookup(v);
+    }
+    if (asEvaluatableExpression case final v?) {
+      return evaluatableExpression(v);
+    }
+    throw FormatException('Invalid InlineValue union value: $value');
+  }
+
+  /// Matches this `InlineValue` union against the provided callbacks,
+  /// falling back to [orElse].
+  R maybeWhen<R>({
+    required R Function() orElse,
+    R Function(InlineValueText value)? text,
+    R Function(InlineValueVariableLookup value)? variableLookup,
+    R Function(InlineValueEvaluatableExpression value)? evaluatableExpression,
+  }) {
+    if (asText case final v?) {
+      return text != null ? text(v) : orElse();
+    }
+    if (asVariableLookup case final v?) {
+      return variableLookup != null ? variableLookup(v) : orElse();
+    }
+    if (asEvaluatableExpression case final v?) {
+      return evaluatableExpression != null
+          ? evaluatableExpression(v)
+          : orElse();
+    }
+    return orElse();
+  }
 }
 
 /// The result of a document diagnostic pull request. A report can either be a
@@ -242,6 +422,46 @@ extension type const DocumentDiagnosticReport._(Object value) {
           value as Map<String, dynamic>,
         )
       : null;
+
+  /// Exhaustively matches this `DocumentDiagnosticReport` union against all variants.
+  R when<R>({
+    required R Function(RelatedFullDocumentDiagnosticReport value)
+    relatedFullDocumentDiagnosticReport,
+    required R Function(RelatedUnchangedDocumentDiagnosticReport value)
+    relatedUnchangedDocumentDiagnosticReport,
+  }) {
+    if (asRelatedFullDocumentDiagnosticReport case final v?) {
+      return relatedFullDocumentDiagnosticReport(v);
+    }
+    if (asRelatedUnchangedDocumentDiagnosticReport case final v?) {
+      return relatedUnchangedDocumentDiagnosticReport(v);
+    }
+    throw FormatException(
+      'Invalid DocumentDiagnosticReport union value: $value',
+    );
+  }
+
+  /// Matches this `DocumentDiagnosticReport` union against the provided callbacks,
+  /// falling back to [orElse].
+  R maybeWhen<R>({
+    required R Function() orElse,
+    R Function(RelatedFullDocumentDiagnosticReport value)?
+    relatedFullDocumentDiagnosticReport,
+    R Function(RelatedUnchangedDocumentDiagnosticReport value)?
+    relatedUnchangedDocumentDiagnosticReport,
+  }) {
+    if (asRelatedFullDocumentDiagnosticReport case final v?) {
+      return relatedFullDocumentDiagnosticReport != null
+          ? relatedFullDocumentDiagnosticReport(v)
+          : orElse();
+    }
+    if (asRelatedUnchangedDocumentDiagnosticReport case final v?) {
+      return relatedUnchangedDocumentDiagnosticReport != null
+          ? relatedUnchangedDocumentDiagnosticReport(v)
+          : orElse();
+    }
+    return orElse();
+  }
 }
 extension type const PrepareRenameResult._(Object value) {
   const factory PrepareRenameResult.fromJson(Object json) =
@@ -303,6 +523,45 @@ extension type const PrepareRenameResult._(Object value) {
     }
     return null;
   }
+
+  /// Exhaustively matches this `PrepareRenameResult` union against all variants.
+  R when<R>({
+    required R Function(Range value) range,
+    required R Function(({Range range, String placeholder}) value)
+    rangePlaceholder,
+    required R Function(({bool defaultBehavior}) value) defaultBehavior,
+  }) {
+    if (asRange case final v?) {
+      return range(v);
+    }
+    if (asRangePlaceholder case final v?) {
+      return rangePlaceholder(v);
+    }
+    if (asDefaultBehavior case final v?) {
+      return defaultBehavior(v);
+    }
+    throw FormatException('Invalid PrepareRenameResult union value: $value');
+  }
+
+  /// Matches this `PrepareRenameResult` union against the provided callbacks,
+  /// falling back to [orElse].
+  R maybeWhen<R>({
+    required R Function() orElse,
+    R Function(Range value)? range,
+    R Function(({Range range, String placeholder}) value)? rangePlaceholder,
+    R Function(({bool defaultBehavior}) value)? defaultBehavior,
+  }) {
+    if (asRange case final v?) {
+      return range != null ? range(v) : orElse();
+    }
+    if (asRangePlaceholder case final v?) {
+      return rangePlaceholder != null ? rangePlaceholder(v) : orElse();
+    }
+    if (asDefaultBehavior case final v?) {
+      return defaultBehavior != null ? defaultBehavior(v) : orElse();
+    }
+    return orElse();
+  }
 }
 
 /// A workspace diagnostic document report.
@@ -351,6 +610,46 @@ extension type const WorkspaceDocumentDiagnosticReport._(Object value) {
           value as Map<String, dynamic>,
         )
       : null;
+
+  /// Exhaustively matches this `WorkspaceDocumentDiagnosticReport` union against all variants.
+  R when<R>({
+    required R Function(WorkspaceFullDocumentDiagnosticReport value)
+    workspaceFullDocumentDiagnosticReport,
+    required R Function(WorkspaceUnchangedDocumentDiagnosticReport value)
+    workspaceUnchangedDocumentDiagnosticReport,
+  }) {
+    if (asWorkspaceFullDocumentDiagnosticReport case final v?) {
+      return workspaceFullDocumentDiagnosticReport(v);
+    }
+    if (asWorkspaceUnchangedDocumentDiagnosticReport case final v?) {
+      return workspaceUnchangedDocumentDiagnosticReport(v);
+    }
+    throw FormatException(
+      'Invalid WorkspaceDocumentDiagnosticReport union value: $value',
+    );
+  }
+
+  /// Matches this `WorkspaceDocumentDiagnosticReport` union against the provided callbacks,
+  /// falling back to [orElse].
+  R maybeWhen<R>({
+    required R Function() orElse,
+    R Function(WorkspaceFullDocumentDiagnosticReport value)?
+    workspaceFullDocumentDiagnosticReport,
+    R Function(WorkspaceUnchangedDocumentDiagnosticReport value)?
+    workspaceUnchangedDocumentDiagnosticReport,
+  }) {
+    if (asWorkspaceFullDocumentDiagnosticReport case final v?) {
+      return workspaceFullDocumentDiagnosticReport != null
+          ? workspaceFullDocumentDiagnosticReport(v)
+          : orElse();
+    }
+    if (asWorkspaceUnchangedDocumentDiagnosticReport case final v?) {
+      return workspaceUnchangedDocumentDiagnosticReport != null
+          ? workspaceUnchangedDocumentDiagnosticReport(v)
+          : orElse();
+    }
+    return orElse();
+  }
 }
 
 /// An event describing a change to a text document. If only a text is provided
@@ -394,6 +693,7 @@ extension type const TextDocumentContentChangeEvent._(Object value) {
 
   bool get isText =>
       value is Map<String, dynamic> &&
+      (value as Map<String, dynamic>).containsKey('text') &&
       !(value as Map<String, dynamic>).containsKey('range');
 
   ({String text})? get asText {
@@ -402,6 +702,40 @@ extension type const TextDocumentContentChangeEvent._(Object value) {
       return (text: map['text'] as String);
     }
     return null;
+  }
+
+  /// Exhaustively matches this `TextDocumentContentChangeEvent` union against all variants.
+  R when<R>({
+    required R Function(({Range range, int? rangeLength, String text}) value)
+    rangeRangeLengthText,
+    required R Function(({String text}) value) text,
+  }) {
+    if (asRangeRangeLengthText case final v?) {
+      return rangeRangeLengthText(v);
+    }
+    if (asText case final v?) {
+      return text(v);
+    }
+    throw FormatException(
+      'Invalid TextDocumentContentChangeEvent union value: $value',
+    );
+  }
+
+  /// Matches this `TextDocumentContentChangeEvent` union against the provided callbacks,
+  /// falling back to [orElse].
+  R maybeWhen<R>({
+    required R Function() orElse,
+    R Function(({Range range, int? rangeLength, String text}) value)?
+    rangeRangeLengthText,
+    R Function(({String text}) value)? text,
+  }) {
+    if (asRangeRangeLengthText case final v?) {
+      return rangeRangeLengthText != null ? rangeRangeLengthText(v) : orElse();
+    }
+    if (asText case final v?) {
+      return text != null ? text(v) : orElse();
+    }
+    return orElse();
   }
 }
 
@@ -453,6 +787,38 @@ extension type const MarkedString._(
     }
     return null;
   }
+
+  /// Exhaustively matches this `MarkedString` union against all variants.
+  @Deprecated('use MarkupContent instead.')
+  R when<R>({
+    required R Function(String value) string,
+    required R Function(({String language, String value}) value) languageValue,
+  }) {
+    if (asLanguageValue case final v?) {
+      return languageValue(v);
+    }
+    if (asString case final v?) {
+      return string(v);
+    }
+    throw FormatException('Invalid MarkedString union value: $value');
+  }
+
+  /// Matches this `MarkedString` union against the provided callbacks,
+  /// falling back to [orElse].
+  @Deprecated('use MarkupContent instead.')
+  R maybeWhen<R>({
+    required R Function() orElse,
+    R Function(String value)? string,
+    R Function(({String language, String value}) value)? languageValue,
+  }) {
+    if (asLanguageValue case final v?) {
+      return languageValue != null ? languageValue(v) : orElse();
+    }
+    if (asString case final v?) {
+      return string != null ? string(v) : orElse();
+    }
+    return orElse();
+  }
 }
 
 /// A document filter describes a top level text document or a notebook cell
@@ -479,11 +845,8 @@ extension type const DocumentFilter._(Object value) {
       value is Map<String, dynamic> &&
           (value as Map<String, dynamic>).containsKey('pattern');
 
-  TextDocumentFilter? get asTextDocumentFilter => value is TextDocumentFilter
-      ? value as TextDocumentFilter
-      : isTextDocumentFilter
-      ? TextDocumentFilter.fromJson(value)
-      : null;
+  TextDocumentFilter? get asTextDocumentFilter =>
+      isTextDocumentFilter ? TextDocumentFilter.fromJson(value) : null;
 
   bool get isNotebookCellTextDocumentFilter =>
       value is NotebookCellTextDocumentFilter ||
@@ -496,6 +859,40 @@ extension type const DocumentFilter._(Object value) {
       : isNotebookCellTextDocumentFilter
       ? NotebookCellTextDocumentFilter.fromJson(value as Map<String, dynamic>)
       : null;
+
+  /// Exhaustively matches this `DocumentFilter` union against all variants.
+  R when<R>({
+    required R Function(TextDocumentFilter value) textDocumentFilter,
+    required R Function(NotebookCellTextDocumentFilter value)
+    notebookCellTextDocumentFilter,
+  }) {
+    if (asNotebookCellTextDocumentFilter case final v?) {
+      return notebookCellTextDocumentFilter(v);
+    }
+    if (asTextDocumentFilter case final v?) {
+      return textDocumentFilter(v);
+    }
+    throw FormatException('Invalid DocumentFilter union value: $value');
+  }
+
+  /// Matches this `DocumentFilter` union against the provided callbacks,
+  /// falling back to [orElse].
+  R maybeWhen<R>({
+    required R Function() orElse,
+    R Function(TextDocumentFilter value)? textDocumentFilter,
+    R Function(NotebookCellTextDocumentFilter value)?
+    notebookCellTextDocumentFilter,
+  }) {
+    if (asNotebookCellTextDocumentFilter case final v?) {
+      return notebookCellTextDocumentFilter != null
+          ? notebookCellTextDocumentFilter(v)
+          : orElse();
+    }
+    if (asTextDocumentFilter case final v?) {
+      return textDocumentFilter != null ? textDocumentFilter(v) : orElse();
+    }
+    return orElse();
+  }
 }
 
 /// The glob pattern. Either a string pattern or a relative pattern.
@@ -526,6 +923,36 @@ extension type const GlobPattern._(Object value) {
       : isRelativePattern
       ? RelativePattern.fromJson(value as Map<String, dynamic>)
       : null;
+
+  /// Exhaustively matches this `GlobPattern` union against all variants.
+  R when<R>({
+    required R Function(Pattern value) pattern,
+    required R Function(RelativePattern value) relativePattern,
+  }) {
+    if (asRelativePattern case final v?) {
+      return relativePattern(v);
+    }
+    if (asPattern case final v?) {
+      return pattern(v);
+    }
+    throw FormatException('Invalid GlobPattern union value: $value');
+  }
+
+  /// Matches this `GlobPattern` union against the provided callbacks,
+  /// falling back to [orElse].
+  R maybeWhen<R>({
+    required R Function() orElse,
+    R Function(Pattern value)? pattern,
+    R Function(RelativePattern value)? relativePattern,
+  }) {
+    if (asRelativePattern case final v?) {
+      return relativePattern != null ? relativePattern(v) : orElse();
+    }
+    if (asPattern case final v?) {
+      return pattern != null ? pattern(v) : orElse();
+    }
+    return orElse();
+  }
 }
 
 /// A document filter denotes a document by different properties like the
@@ -551,7 +978,7 @@ extension type const GlobPattern._(Object value) {
 extension type const TextDocumentFilter._(Object value) {
   const factory TextDocumentFilter.fromJson(Object json) = TextDocumentFilter._;
 
-  factory TextDocumentFilter.languageSchemePattern({
+  factory TextDocumentFilter.language({
     required String language,
     String? scheme,
     String? pattern,
@@ -561,15 +988,34 @@ extension type const TextDocumentFilter._(Object value) {
     'pattern': ?pattern,
   });
 
+  factory TextDocumentFilter.scheme({
+    required String scheme,
+    String? language,
+    String? pattern,
+  }) => TextDocumentFilter._({
+    'language': ?language,
+    'scheme': scheme,
+    'pattern': ?pattern,
+  });
+
+  factory TextDocumentFilter.pattern({
+    required String pattern,
+    String? language,
+    String? scheme,
+  }) => TextDocumentFilter._({
+    'language': ?language,
+    'scheme': ?scheme,
+    'pattern': pattern,
+  });
+
   Object toJson() => value;
 
-  bool get isLanguageSchemePattern =>
+  bool get isLanguage =>
       value is Map<String, dynamic> &&
       (value as Map<String, dynamic>).containsKey('language');
 
-  ({String language, String? scheme, String? pattern})?
-  get asLanguageSchemePattern {
-    if (isLanguageSchemePattern) {
+  ({String language, String? scheme, String? pattern})? get asLanguage {
+    if (isLanguage) {
       final map = value as Map<String, dynamic>;
       return (
         language: map['language'] as String,
@@ -578,6 +1024,88 @@ extension type const TextDocumentFilter._(Object value) {
       );
     }
     return null;
+  }
+
+  bool get isScheme =>
+      value is Map<String, dynamic> &&
+      (value as Map<String, dynamic>).containsKey('scheme');
+
+  ({String? language, String scheme, String? pattern})? get asScheme {
+    if (isScheme) {
+      final map = value as Map<String, dynamic>;
+      return (
+        language: map['language'] as String?,
+        scheme: map['scheme'] as String,
+        pattern: map['pattern'] as String?,
+      );
+    }
+    return null;
+  }
+
+  bool get isPattern =>
+      value is Map<String, dynamic> &&
+      (value as Map<String, dynamic>).containsKey('pattern');
+
+  ({String? language, String? scheme, String pattern})? get asPattern {
+    if (isPattern) {
+      final map = value as Map<String, dynamic>;
+      return (
+        language: map['language'] as String?,
+        scheme: map['scheme'] as String?,
+        pattern: map['pattern'] as String,
+      );
+    }
+    return null;
+  }
+
+  /// Exhaustively matches this `TextDocumentFilter` union against all variants.
+  R when<R>({
+    required R Function(
+      ({String language, String? scheme, String? pattern}) value,
+    )
+    language,
+    required R Function(
+      ({String? language, String scheme, String? pattern}) value,
+    )
+    scheme,
+    required R Function(
+      ({String? language, String? scheme, String pattern}) value,
+    )
+    pattern,
+  }) {
+    if (asLanguage case final v?) {
+      return language(v);
+    }
+    if (asScheme case final v?) {
+      return scheme(v);
+    }
+    if (asPattern case final v?) {
+      return pattern(v);
+    }
+    throw FormatException('Invalid TextDocumentFilter union value: $value');
+  }
+
+  /// Matches this `TextDocumentFilter` union against the provided callbacks,
+  /// falling back to [orElse].
+  R maybeWhen<R>({
+    required R Function() orElse,
+    R Function(({String language, String? scheme, String? pattern}) value)?
+    language,
+    R Function(({String? language, String scheme, String? pattern}) value)?
+    scheme,
+    R Function(({String? language, String? scheme, String pattern}) value)?
+    pattern,
+  }) {
+    if (asLanguage case final v?) {
+      return language != null ? language(v) : orElse();
+    }
+    if (asScheme case final v?) {
+      return scheme != null ? scheme(v) : orElse();
+    }
+    if (asPattern case final v?) {
+      return pattern != null ? pattern(v) : orElse();
+    }
+    return orElse();
   }
 }
 
@@ -590,7 +1118,7 @@ extension type const NotebookDocumentFilter._(Object value) {
   const factory NotebookDocumentFilter.fromJson(Object json) =
       NotebookDocumentFilter._;
 
-  factory NotebookDocumentFilter.notebookTypeSchemePattern({
+  factory NotebookDocumentFilter.notebookType({
     required String notebookType,
     String? scheme,
     String? pattern,
@@ -600,15 +1128,34 @@ extension type const NotebookDocumentFilter._(Object value) {
     'pattern': ?pattern,
   });
 
+  factory NotebookDocumentFilter.scheme({
+    required String scheme,
+    String? notebookType,
+    String? pattern,
+  }) => NotebookDocumentFilter._({
+    'notebookType': ?notebookType,
+    'scheme': scheme,
+    'pattern': ?pattern,
+  });
+
+  factory NotebookDocumentFilter.pattern({
+    required String pattern,
+    String? notebookType,
+    String? scheme,
+  }) => NotebookDocumentFilter._({
+    'notebookType': ?notebookType,
+    'scheme': ?scheme,
+    'pattern': pattern,
+  });
+
   Object toJson() => value;
 
-  bool get isNotebookTypeSchemePattern =>
+  bool get isNotebookType =>
       value is Map<String, dynamic> &&
       (value as Map<String, dynamic>).containsKey('notebookType');
 
-  ({String notebookType, String? scheme, String? pattern})?
-  get asNotebookTypeSchemePattern {
-    if (isNotebookTypeSchemePattern) {
+  ({String notebookType, String? scheme, String? pattern})? get asNotebookType {
+    if (isNotebookType) {
       final map = value as Map<String, dynamic>;
       return (
         notebookType: map['notebookType'] as String,
@@ -617,6 +1164,88 @@ extension type const NotebookDocumentFilter._(Object value) {
       );
     }
     return null;
+  }
+
+  bool get isScheme =>
+      value is Map<String, dynamic> &&
+      (value as Map<String, dynamic>).containsKey('scheme');
+
+  ({String? notebookType, String scheme, String? pattern})? get asScheme {
+    if (isScheme) {
+      final map = value as Map<String, dynamic>;
+      return (
+        notebookType: map['notebookType'] as String?,
+        scheme: map['scheme'] as String,
+        pattern: map['pattern'] as String?,
+      );
+    }
+    return null;
+  }
+
+  bool get isPattern =>
+      value is Map<String, dynamic> &&
+      (value as Map<String, dynamic>).containsKey('pattern');
+
+  ({String? notebookType, String? scheme, String pattern})? get asPattern {
+    if (isPattern) {
+      final map = value as Map<String, dynamic>;
+      return (
+        notebookType: map['notebookType'] as String?,
+        scheme: map['scheme'] as String?,
+        pattern: map['pattern'] as String,
+      );
+    }
+    return null;
+  }
+
+  /// Exhaustively matches this `NotebookDocumentFilter` union against all variants.
+  R when<R>({
+    required R Function(
+      ({String notebookType, String? scheme, String? pattern}) value,
+    )
+    notebookType,
+    required R Function(
+      ({String? notebookType, String scheme, String? pattern}) value,
+    )
+    scheme,
+    required R Function(
+      ({String? notebookType, String? scheme, String pattern}) value,
+    )
+    pattern,
+  }) {
+    if (asNotebookType case final v?) {
+      return notebookType(v);
+    }
+    if (asScheme case final v?) {
+      return scheme(v);
+    }
+    if (asPattern case final v?) {
+      return pattern(v);
+    }
+    throw FormatException('Invalid NotebookDocumentFilter union value: $value');
+  }
+
+  /// Matches this `NotebookDocumentFilter` union against the provided callbacks,
+  /// falling back to [orElse].
+  R maybeWhen<R>({
+    required R Function() orElse,
+    R Function(({String notebookType, String? scheme, String? pattern}) value)?
+    notebookType,
+    R Function(({String? notebookType, String scheme, String? pattern}) value)?
+    scheme,
+    R Function(({String? notebookType, String? scheme, String pattern}) value)?
+    pattern,
+  }) {
+    if (asNotebookType case final v?) {
+      return notebookType != null ? notebookType(v) : orElse();
+    }
+    if (asScheme case final v?) {
+      return scheme != null ? scheme(v) : orElse();
+    }
+    if (asPattern case final v?) {
+      return pattern != null ? pattern(v) : orElse();
+    }
+    return orElse();
   }
 }
 
@@ -644,6 +1273,38 @@ extension type const SemanticTokensRegistrationOptionsRange._(Object value) {
       return ();
     }
     return null;
+  }
+
+  /// Exhaustively matches this `SemanticTokensRegistrationOptionsRange` union against all variants.
+  R when<R>({
+    required R Function(bool value) bool,
+    required R Function() empty,
+  }) {
+    if (asBool case final v?) {
+      return bool(v);
+    }
+    if (isEmpty) {
+      return empty();
+    }
+    throw FormatException(
+      'Invalid SemanticTokensRegistrationOptionsRange union value: $value',
+    );
+  }
+
+  /// Matches this `SemanticTokensRegistrationOptionsRange` union against the provided callbacks,
+  /// falling back to [orElse].
+  R maybeWhen<R>({
+    required R Function() orElse,
+    R Function(bool value)? bool,
+    R Function()? empty,
+  }) {
+    if (asBool case final v?) {
+      return bool != null ? bool(v) : orElse();
+    }
+    if (isEmpty) {
+      return empty != null ? empty() : orElse();
+    }
+    return orElse();
   }
 }
 
@@ -673,6 +1334,38 @@ extension type const SemanticTokensRegistrationOptionsFull._(Object value) {
     }
     return null;
   }
+
+  /// Exhaustively matches this `SemanticTokensRegistrationOptionsFull` union against all variants.
+  R when<R>({
+    required R Function(bool value) bool,
+    required R Function(({bool? delta}) value) delta,
+  }) {
+    if (asDelta case final v?) {
+      return delta(v);
+    }
+    if (asBool case final v?) {
+      return bool(v);
+    }
+    throw FormatException(
+      'Invalid SemanticTokensRegistrationOptionsFull union value: $value',
+    );
+  }
+
+  /// Matches this `SemanticTokensRegistrationOptionsFull` union against the provided callbacks,
+  /// falling back to [orElse].
+  R maybeWhen<R>({
+    required R Function() orElse,
+    R Function(bool value)? bool,
+    R Function(({bool? delta}) value)? delta,
+  }) {
+    if (asDelta case final v?) {
+      return delta != null ? delta(v) : orElse();
+    }
+    if (asBool case final v?) {
+      return bool != null ? bool(v) : orElse();
+    }
+    return orElse();
+  }
 }
 
 /// Inline union: WorkspaceEditDocumentChangesItem.
@@ -698,8 +1391,7 @@ extension type const WorkspaceEditDocumentChangesItem._(Object value) {
   bool get isTextDocumentEdit =>
       value is TextDocumentEdit ||
       value is Map<String, dynamic> &&
-          (value as Map<String, dynamic>).containsKey('textDocument') &&
-          (value as Map<String, dynamic>).containsKey('edits');
+          (value as Map<String, dynamic>).containsKey('textDocument');
 
   TextDocumentEdit? get asTextDocumentEdit => value is TextDocumentEdit
       ? value as TextDocumentEdit
@@ -710,8 +1402,7 @@ extension type const WorkspaceEditDocumentChangesItem._(Object value) {
   bool get isCreateFile =>
       value is CreateFile ||
       value is Map<String, dynamic> &&
-          (value as Map<String, dynamic>).containsKey('kind') &&
-          (value as Map<String, dynamic>).containsKey('uri');
+          (value as Map<String, dynamic>)['kind'] == 'create';
 
   CreateFile? get asCreateFile => value is CreateFile
       ? value as CreateFile
@@ -722,9 +1413,7 @@ extension type const WorkspaceEditDocumentChangesItem._(Object value) {
   bool get isRenameFile =>
       value is RenameFile ||
       value is Map<String, dynamic> &&
-          (value as Map<String, dynamic>).containsKey('kind') &&
-          (value as Map<String, dynamic>).containsKey('oldUri') &&
-          (value as Map<String, dynamic>).containsKey('newUri');
+          (value as Map<String, dynamic>)['kind'] == 'rename';
 
   RenameFile? get asRenameFile => value is RenameFile
       ? value as RenameFile
@@ -735,14 +1424,61 @@ extension type const WorkspaceEditDocumentChangesItem._(Object value) {
   bool get isDeleteFile =>
       value is DeleteFile ||
       value is Map<String, dynamic> &&
-          (value as Map<String, dynamic>).containsKey('kind') &&
-          (value as Map<String, dynamic>).containsKey('uri');
+          (value as Map<String, dynamic>)['kind'] == 'delete';
 
   DeleteFile? get asDeleteFile => value is DeleteFile
       ? value as DeleteFile
       : isDeleteFile
       ? DeleteFile.fromJson(value as Map<String, dynamic>)
       : null;
+
+  /// Exhaustively matches this `WorkspaceEditDocumentChangesItem` union against all variants.
+  R when<R>({
+    required R Function(TextDocumentEdit value) textDocumentEdit,
+    required R Function(CreateFile value) createFile,
+    required R Function(RenameFile value) renameFile,
+    required R Function(DeleteFile value) deleteFile,
+  }) {
+    if (asTextDocumentEdit case final v?) {
+      return textDocumentEdit(v);
+    }
+    if (asCreateFile case final v?) {
+      return createFile(v);
+    }
+    if (asRenameFile case final v?) {
+      return renameFile(v);
+    }
+    if (asDeleteFile case final v?) {
+      return deleteFile(v);
+    }
+    throw FormatException(
+      'Invalid WorkspaceEditDocumentChangesItem union value: $value',
+    );
+  }
+
+  /// Matches this `WorkspaceEditDocumentChangesItem` union against the provided callbacks,
+  /// falling back to [orElse].
+  R maybeWhen<R>({
+    required R Function() orElse,
+    R Function(TextDocumentEdit value)? textDocumentEdit,
+    R Function(CreateFile value)? createFile,
+    R Function(RenameFile value)? renameFile,
+    R Function(DeleteFile value)? deleteFile,
+  }) {
+    if (asTextDocumentEdit case final v?) {
+      return textDocumentEdit != null ? textDocumentEdit(v) : orElse();
+    }
+    if (asCreateFile case final v?) {
+      return createFile != null ? createFile(v) : orElse();
+    }
+    if (asRenameFile case final v?) {
+      return renameFile != null ? renameFile(v) : orElse();
+    }
+    if (asDeleteFile case final v?) {
+      return deleteFile != null ? deleteFile(v) : orElse();
+    }
+    return orElse();
+  }
 }
 
 /// Inline union: InlayHintLabel.
@@ -766,9 +1502,43 @@ extension type const InlayHintLabel._(Object value) {
       ? value as List<InlayHintLabelPart>
       : isPartList
       ? (value as List)
-            .map((e) => InlayHintLabelPart.fromJson(e as Map<String, dynamic>))
+            .map(
+              (e) => e is InlayHintLabelPart
+                  ? e
+                  : InlayHintLabelPart.fromJson(e as Map<String, dynamic>),
+            )
             .toList()
       : null;
+
+  /// Exhaustively matches this `InlayHintLabel` union against all variants.
+  R when<R>({
+    required R Function(String value) string,
+    required R Function(List<InlayHintLabelPart> value) partList,
+  }) {
+    if (asString case final v?) {
+      return string(v);
+    }
+    if (asPartList case final v?) {
+      return partList(v);
+    }
+    throw FormatException('Invalid InlayHintLabel union value: $value');
+  }
+
+  /// Matches this `InlayHintLabel` union against the provided callbacks,
+  /// falling back to [orElse].
+  R maybeWhen<R>({
+    required R Function() orElse,
+    R Function(String value)? string,
+    R Function(List<InlayHintLabelPart> value)? partList,
+  }) {
+    if (asString case final v?) {
+      return string != null ? string(v) : orElse();
+    }
+    if (asPartList case final v?) {
+      return partList != null ? partList(v) : orElse();
+    }
+    return orElse();
+  }
 }
 
 /// Inline union: InlayHintTooltip.
@@ -797,6 +1567,36 @@ extension type const InlayHintTooltip._(Object value) {
       : isMarkupContent
       ? MarkupContent.fromJson(value as Map<String, dynamic>)
       : null;
+
+  /// Exhaustively matches this `InlayHintTooltip` union against all variants.
+  R when<R>({
+    required R Function(String value) string,
+    required R Function(MarkupContent value) markupContent,
+  }) {
+    if (asMarkupContent case final v?) {
+      return markupContent(v);
+    }
+    if (asString case final v?) {
+      return string(v);
+    }
+    throw FormatException('Invalid InlayHintTooltip union value: $value');
+  }
+
+  /// Matches this `InlayHintTooltip` union against the provided callbacks,
+  /// falling back to [orElse].
+  R maybeWhen<R>({
+    required R Function() orElse,
+    R Function(String value)? string,
+    R Function(MarkupContent value)? markupContent,
+  }) {
+    if (asMarkupContent case final v?) {
+      return markupContent != null ? markupContent(v) : orElse();
+    }
+    if (asString case final v?) {
+      return string != null ? string(v) : orElse();
+    }
+    return orElse();
+  }
 }
 
 /// Inline union: InlineCompletionItemInsertText.
@@ -819,7 +1619,7 @@ extension type const InlineCompletionItemInsertText._(Object value) {
   bool get isStringValue =>
       value is StringValue ||
       value is Map<String, dynamic> &&
-          (value as Map<String, dynamic>).containsKey('kind') &&
+          (value as Map<String, dynamic>)['kind'] == 'snippet' &&
           (value as Map<String, dynamic>).containsKey('value');
 
   StringValue? get asStringValue => value is StringValue
@@ -827,6 +1627,38 @@ extension type const InlineCompletionItemInsertText._(Object value) {
       : isStringValue
       ? StringValue.fromJson(value as Map<String, dynamic>)
       : null;
+
+  /// Exhaustively matches this `InlineCompletionItemInsertText` union against all variants.
+  R when<R>({
+    required R Function(String value) string,
+    required R Function(StringValue value) stringValue,
+  }) {
+    if (asStringValue case final v?) {
+      return stringValue(v);
+    }
+    if (asString case final v?) {
+      return string(v);
+    }
+    throw FormatException(
+      'Invalid InlineCompletionItemInsertText union value: $value',
+    );
+  }
+
+  /// Matches this `InlineCompletionItemInsertText` union against the provided callbacks,
+  /// falling back to [orElse].
+  R maybeWhen<R>({
+    required R Function() orElse,
+    R Function(String value)? string,
+    R Function(StringValue value)? stringValue,
+  }) {
+    if (asStringValue case final v?) {
+      return stringValue != null ? stringValue(v) : orElse();
+    }
+    if (asString case final v?) {
+      return string != null ? string(v) : orElse();
+    }
+    return orElse();
+  }
 }
 
 /// Inline union: DidChangeConfigurationRegistrationOptionsSection.
@@ -853,7 +1685,40 @@ extension type const DidChangeConfigurationRegistrationOptionsSection._(
 
   bool get isStringList => value is List;
 
-  List<String>? get asStringList => isStringList ? value as List<String> : null;
+  List<String>? get asStringList =>
+      isStringList ? (value as List).cast<String>().toList() : null;
+
+  /// Exhaustively matches this `DidChangeConfigurationRegistrationOptionsSection` union against all variants.
+  R when<R>({
+    required R Function(String value) string,
+    required R Function(List<String> value) stringList,
+  }) {
+    if (asString case final v?) {
+      return string(v);
+    }
+    if (asStringList case final v?) {
+      return stringList(v);
+    }
+    throw FormatException(
+      'Invalid DidChangeConfigurationRegistrationOptionsSection union value: $value',
+    );
+  }
+
+  /// Matches this `DidChangeConfigurationRegistrationOptionsSection` union against the provided callbacks,
+  /// falling back to [orElse].
+  R maybeWhen<R>({
+    required R Function() orElse,
+    R Function(String value)? string,
+    R Function(List<String> value)? stringList,
+  }) {
+    if (asString case final v?) {
+      return string != null ? string(v) : orElse();
+    }
+    if (asStringList case final v?) {
+      return stringList != null ? stringList(v) : orElse();
+    }
+    return orElse();
+  }
 }
 
 /// Inline union: CompletionItemDocumentation.
@@ -884,6 +1749,38 @@ extension type const CompletionItemDocumentation._(Object value) {
       : isMarkupContent
       ? MarkupContent.fromJson(value as Map<String, dynamic>)
       : null;
+
+  /// Exhaustively matches this `CompletionItemDocumentation` union against all variants.
+  R when<R>({
+    required R Function(String value) string,
+    required R Function(MarkupContent value) markupContent,
+  }) {
+    if (asMarkupContent case final v?) {
+      return markupContent(v);
+    }
+    if (asString case final v?) {
+      return string(v);
+    }
+    throw FormatException(
+      'Invalid CompletionItemDocumentation union value: $value',
+    );
+  }
+
+  /// Matches this `CompletionItemDocumentation` union against the provided callbacks,
+  /// falling back to [orElse].
+  R maybeWhen<R>({
+    required R Function() orElse,
+    R Function(String value)? string,
+    R Function(MarkupContent value)? markupContent,
+  }) {
+    if (asMarkupContent case final v?) {
+      return markupContent != null ? markupContent(v) : orElse();
+    }
+    if (asString case final v?) {
+      return string != null ? string(v) : orElse();
+    }
+    return orElse();
+  }
 }
 
 /// Inline union: CompletionItemTextEdit.
@@ -920,6 +1817,36 @@ extension type const CompletionItemTextEdit._(Object value) {
       : isInsertReplaceEdit
       ? InsertReplaceEdit.fromJson(value as Map<String, dynamic>)
       : null;
+
+  /// Exhaustively matches this `CompletionItemTextEdit` union against all variants.
+  R when<R>({
+    required R Function(TextEdit value) textEdit,
+    required R Function(InsertReplaceEdit value) insertReplaceEdit,
+  }) {
+    if (asTextEdit case final v?) {
+      return textEdit(v);
+    }
+    if (asInsertReplaceEdit case final v?) {
+      return insertReplaceEdit(v);
+    }
+    throw FormatException('Invalid CompletionItemTextEdit union value: $value');
+  }
+
+  /// Matches this `CompletionItemTextEdit` union against the provided callbacks,
+  /// falling back to [orElse].
+  R maybeWhen<R>({
+    required R Function() orElse,
+    R Function(TextEdit value)? textEdit,
+    R Function(InsertReplaceEdit value)? insertReplaceEdit,
+  }) {
+    if (asTextEdit case final v?) {
+      return textEdit != null ? textEdit(v) : orElse();
+    }
+    if (asInsertReplaceEdit case final v?) {
+      return insertReplaceEdit != null ? insertReplaceEdit(v) : orElse();
+    }
+    return orElse();
+  }
 }
 
 /// Inline union: HoverContents.
@@ -955,19 +1882,52 @@ extension type const HoverContents._(Object value) {
           (value as Map<String, dynamic>).containsKey('language') &&
           (value as Map<String, dynamic>).containsKey('value');
 
-  MarkedString? get asMarkedString => value is MarkedString
-      ? value as MarkedString
-      : isMarkedString
-      ? MarkedString.fromJson(value)
-      : null;
+  MarkedString? get asMarkedString =>
+      isMarkedString ? MarkedString.fromJson(value) : null;
 
   bool get isMarkedStringList => value is List;
 
-  List<MarkedString>? get asMarkedStringList => value is List<MarkedString>
-      ? value as List<MarkedString>
-      : isMarkedStringList
+  List<MarkedString>? get asMarkedStringList => isMarkedStringList
       ? (value as List).map((e) => MarkedString.fromJson(e as Object)).toList()
       : null;
+
+  /// Exhaustively matches this `HoverContents` union against all variants.
+  R when<R>({
+    required R Function(MarkupContent value) markupContent,
+    required R Function(MarkedString value) markedString,
+    required R Function(List<MarkedString> value) markedStringList,
+  }) {
+    if (asMarkupContent case final v?) {
+      return markupContent(v);
+    }
+    if (asMarkedStringList case final v?) {
+      return markedStringList(v);
+    }
+    if (asMarkedString case final v?) {
+      return markedString(v);
+    }
+    throw FormatException('Invalid HoverContents union value: $value');
+  }
+
+  /// Matches this `HoverContents` union against the provided callbacks,
+  /// falling back to [orElse].
+  R maybeWhen<R>({
+    required R Function() orElse,
+    R Function(MarkupContent value)? markupContent,
+    R Function(MarkedString value)? markedString,
+    R Function(List<MarkedString> value)? markedStringList,
+  }) {
+    if (asMarkupContent case final v?) {
+      return markupContent != null ? markupContent(v) : orElse();
+    }
+    if (asMarkedStringList case final v?) {
+      return markedStringList != null ? markedStringList(v) : orElse();
+    }
+    if (asMarkedString case final v?) {
+      return markedString != null ? markedString(v) : orElse();
+    }
+    return orElse();
+  }
 }
 
 /// Inline union: WorkspaceSymbolLocation.
@@ -996,6 +1956,7 @@ extension type const WorkspaceSymbolLocation._(Object value) {
 
   bool get isUri =>
       value is Map<String, dynamic> &&
+      (value as Map<String, dynamic>).containsKey('uri') &&
       !(value as Map<String, dynamic>).containsKey('range');
 
   ({String uri})? get asUri {
@@ -1004,6 +1965,38 @@ extension type const WorkspaceSymbolLocation._(Object value) {
       return (uri: map['uri'] as String);
     }
     return null;
+  }
+
+  /// Exhaustively matches this `WorkspaceSymbolLocation` union against all variants.
+  R when<R>({
+    required R Function(Location value) location,
+    required R Function(({String uri}) value) uri,
+  }) {
+    if (asLocation case final v?) {
+      return location(v);
+    }
+    if (asUri case final v?) {
+      return uri(v);
+    }
+    throw FormatException(
+      'Invalid WorkspaceSymbolLocation union value: $value',
+    );
+  }
+
+  /// Matches this `WorkspaceSymbolLocation` union against the provided callbacks,
+  /// falling back to [orElse].
+  R maybeWhen<R>({
+    required R Function() orElse,
+    R Function(Location value)? location,
+    R Function(({String uri}) value)? uri,
+  }) {
+    if (asLocation case final v?) {
+      return location != null ? location(v) : orElse();
+    }
+    if (asUri case final v?) {
+      return uri != null ? uri(v) : orElse();
+    }
+    return orElse();
   }
 }
 
@@ -1031,6 +2024,38 @@ extension type const SemanticTokensOptionsRange._(Object value) {
       return ();
     }
     return null;
+  }
+
+  /// Exhaustively matches this `SemanticTokensOptionsRange` union against all variants.
+  R when<R>({
+    required R Function(bool value) bool,
+    required R Function() empty,
+  }) {
+    if (asBool case final v?) {
+      return bool(v);
+    }
+    if (isEmpty) {
+      return empty();
+    }
+    throw FormatException(
+      'Invalid SemanticTokensOptionsRange union value: $value',
+    );
+  }
+
+  /// Matches this `SemanticTokensOptionsRange` union against the provided callbacks,
+  /// falling back to [orElse].
+  R maybeWhen<R>({
+    required R Function() orElse,
+    R Function(bool value)? bool,
+    R Function()? empty,
+  }) {
+    if (asBool case final v?) {
+      return bool != null ? bool(v) : orElse();
+    }
+    if (isEmpty) {
+      return empty != null ? empty() : orElse();
+    }
+    return orElse();
   }
 }
 
@@ -1060,6 +2085,38 @@ extension type const SemanticTokensOptionsFull._(Object value) {
     }
     return null;
   }
+
+  /// Exhaustively matches this `SemanticTokensOptionsFull` union against all variants.
+  R when<R>({
+    required R Function(bool value) bool,
+    required R Function(({bool? delta}) value) delta,
+  }) {
+    if (asDelta case final v?) {
+      return delta(v);
+    }
+    if (asBool case final v?) {
+      return bool(v);
+    }
+    throw FormatException(
+      'Invalid SemanticTokensOptionsFull union value: $value',
+    );
+  }
+
+  /// Matches this `SemanticTokensOptionsFull` union against the provided callbacks,
+  /// falling back to [orElse].
+  R maybeWhen<R>({
+    required R Function() orElse,
+    R Function(bool value)? bool,
+    R Function(({bool? delta}) value)? delta,
+  }) {
+    if (asDelta case final v?) {
+      return delta != null ? delta(v) : orElse();
+    }
+    if (asBool case final v?) {
+      return bool != null ? bool(v) : orElse();
+    }
+    return orElse();
+  }
 }
 
 /// Inline union: TextDocumentEditEditsItem.
@@ -1079,6 +2136,8 @@ extension type const TextDocumentEditEditsItem._(Object value) {
   bool get isTextEdit =>
       value is TextEdit ||
       value is Map<String, dynamic> &&
+          (value as Map<String, dynamic>).containsKey('range') &&
+          (value as Map<String, dynamic>).containsKey('newText') &&
           !(value as Map<String, dynamic>).containsKey('annotationId');
 
   TextEdit? get asTextEdit => value is TextEdit
@@ -1097,6 +2156,38 @@ extension type const TextDocumentEditEditsItem._(Object value) {
       : isAnnotatedTextEdit
       ? AnnotatedTextEdit.fromJson(value as Map<String, dynamic>)
       : null;
+
+  /// Exhaustively matches this `TextDocumentEditEditsItem` union against all variants.
+  R when<R>({
+    required R Function(TextEdit value) textEdit,
+    required R Function(AnnotatedTextEdit value) annotatedTextEdit,
+  }) {
+    if (asTextEdit case final v?) {
+      return textEdit(v);
+    }
+    if (asAnnotatedTextEdit case final v?) {
+      return annotatedTextEdit(v);
+    }
+    throw FormatException(
+      'Invalid TextDocumentEditEditsItem union value: $value',
+    );
+  }
+
+  /// Matches this `TextDocumentEditEditsItem` union against the provided callbacks,
+  /// falling back to [orElse].
+  R maybeWhen<R>({
+    required R Function() orElse,
+    R Function(TextEdit value)? textEdit,
+    R Function(AnnotatedTextEdit value)? annotatedTextEdit,
+  }) {
+    if (asTextEdit case final v?) {
+      return textEdit != null ? textEdit(v) : orElse();
+    }
+    if (asAnnotatedTextEdit case final v?) {
+      return annotatedTextEdit != null ? annotatedTextEdit(v) : orElse();
+    }
+    return orElse();
+  }
 }
 
 /// Inline union: InlayHintLabelPartTooltip.
@@ -1127,6 +2218,38 @@ extension type const InlayHintLabelPartTooltip._(Object value) {
       : isMarkupContent
       ? MarkupContent.fromJson(value as Map<String, dynamic>)
       : null;
+
+  /// Exhaustively matches this `InlayHintLabelPartTooltip` union against all variants.
+  R when<R>({
+    required R Function(String value) string,
+    required R Function(MarkupContent value) markupContent,
+  }) {
+    if (asMarkupContent case final v?) {
+      return markupContent(v);
+    }
+    if (asString case final v?) {
+      return string(v);
+    }
+    throw FormatException(
+      'Invalid InlayHintLabelPartTooltip union value: $value',
+    );
+  }
+
+  /// Matches this `InlayHintLabelPartTooltip` union against the provided callbacks,
+  /// falling back to [orElse].
+  R maybeWhen<R>({
+    required R Function() orElse,
+    R Function(String value)? string,
+    R Function(MarkupContent value)? markupContent,
+  }) {
+    if (asMarkupContent case final v?) {
+      return markupContent != null ? markupContent(v) : orElse();
+    }
+    if (asString case final v?) {
+      return string != null ? string(v) : orElse();
+    }
+    return orElse();
+  }
 }
 
 /// Inline union: ServerCapabilitiesTextDocumentSync.
@@ -1163,6 +2286,40 @@ extension type const ServerCapabilitiesTextDocumentSync._(Object value) {
       : isTextDocumentSyncKind
       ? TextDocumentSyncKind.decode(value as int)
       : null;
+
+  /// Exhaustively matches this `ServerCapabilitiesTextDocumentSync` union against all variants.
+  R when<R>({
+    required R Function(TextDocumentSyncOptions value) textDocumentSyncOptions,
+    required R Function(TextDocumentSyncKind value) textDocumentSyncKind,
+  }) {
+    if (asTextDocumentSyncOptions case final v?) {
+      return textDocumentSyncOptions(v);
+    }
+    if (asTextDocumentSyncKind case final v?) {
+      return textDocumentSyncKind(v);
+    }
+    throw FormatException(
+      'Invalid ServerCapabilitiesTextDocumentSync union value: $value',
+    );
+  }
+
+  /// Matches this `ServerCapabilitiesTextDocumentSync` union against the provided callbacks,
+  /// falling back to [orElse].
+  R maybeWhen<R>({
+    required R Function() orElse,
+    R Function(TextDocumentSyncOptions value)? textDocumentSyncOptions,
+    R Function(TextDocumentSyncKind value)? textDocumentSyncKind,
+  }) {
+    if (asTextDocumentSyncOptions case final v?) {
+      return textDocumentSyncOptions != null
+          ? textDocumentSyncOptions(v)
+          : orElse();
+    }
+    if (asTextDocumentSyncKind case final v?) {
+      return textDocumentSyncKind != null ? textDocumentSyncKind(v) : orElse();
+    }
+    return orElse();
+  }
 }
 
 /// Inline union: ServerCapabilitiesNotebookDocumentSync.
@@ -1194,7 +2351,8 @@ extension type const ServerCapabilitiesNotebookDocumentSync._(Object value) {
 
   bool get isNotebookDocumentSyncRegistrationOptions =>
       value is NotebookDocumentSyncRegistrationOptions ||
-      value is Map<String, dynamic>;
+      value is Map<String, dynamic> &&
+          (value as Map<String, dynamic>).containsKey('notebookSelector');
 
   NotebookDocumentSyncRegistrationOptions?
   get asNotebookDocumentSyncRegistrationOptions =>
@@ -1205,6 +2363,45 @@ extension type const ServerCapabilitiesNotebookDocumentSync._(Object value) {
           value as Map<String, dynamic>,
         )
       : null;
+
+  /// Exhaustively matches this `ServerCapabilitiesNotebookDocumentSync` union against all variants.
+  R when<R>({
+    required R Function(NotebookDocumentSyncOptions value)
+    notebookDocumentSyncOptions,
+    required R Function(NotebookDocumentSyncRegistrationOptions value)
+    notebookDocumentSyncRegistrationOptions,
+  }) {
+    if (asNotebookDocumentSyncOptions case final v?) {
+      return notebookDocumentSyncOptions(v);
+    }
+    if (asNotebookDocumentSyncRegistrationOptions case final v?) {
+      return notebookDocumentSyncRegistrationOptions(v);
+    }
+    throw FormatException(
+      'Invalid ServerCapabilitiesNotebookDocumentSync union value: $value',
+    );
+  }
+
+  /// Matches this `ServerCapabilitiesNotebookDocumentSync` union against the provided callbacks,
+  /// falling back to [orElse].
+  R maybeWhen<R>({
+    required R Function() orElse,
+    R Function(NotebookDocumentSyncOptions value)? notebookDocumentSyncOptions,
+    R Function(NotebookDocumentSyncRegistrationOptions value)?
+    notebookDocumentSyncRegistrationOptions,
+  }) {
+    if (asNotebookDocumentSyncOptions case final v?) {
+      return notebookDocumentSyncOptions != null
+          ? notebookDocumentSyncOptions(v)
+          : orElse();
+    }
+    if (asNotebookDocumentSyncRegistrationOptions case final v?) {
+      return notebookDocumentSyncRegistrationOptions != null
+          ? notebookDocumentSyncRegistrationOptions(v)
+          : orElse();
+    }
+    return orElse();
+  }
 }
 
 /// Inline union: ServerCapabilitiesHoverProvider.
@@ -1232,6 +2429,38 @@ extension type const ServerCapabilitiesHoverProvider._(Object value) {
       : isHoverOptions
       ? HoverOptions.fromJson(value as Map<String, dynamic>)
       : null;
+
+  /// Exhaustively matches this `ServerCapabilitiesHoverProvider` union against all variants.
+  R when<R>({
+    required R Function(bool value) bool,
+    required R Function(HoverOptions value) hoverOptions,
+  }) {
+    if (asHoverOptions case final v?) {
+      return hoverOptions(v);
+    }
+    if (asBool case final v?) {
+      return bool(v);
+    }
+    throw FormatException(
+      'Invalid ServerCapabilitiesHoverProvider union value: $value',
+    );
+  }
+
+  /// Matches this `ServerCapabilitiesHoverProvider` union against the provided callbacks,
+  /// falling back to [orElse].
+  R maybeWhen<R>({
+    required R Function() orElse,
+    R Function(bool value)? bool,
+    R Function(HoverOptions value)? hoverOptions,
+  }) {
+    if (asHoverOptions case final v?) {
+      return hoverOptions != null ? hoverOptions(v) : orElse();
+    }
+    if (asBool case final v?) {
+      return bool != null ? bool(v) : orElse();
+    }
+    return orElse();
+  }
 }
 
 /// Inline union: ServerCapabilitiesDeclarationProvider.
@@ -1278,6 +2507,50 @@ extension type const ServerCapabilitiesDeclarationProvider._(Object value) {
       : isDeclarationRegistrationOptions
       ? DeclarationRegistrationOptions.fromJson(value as Map<String, dynamic>)
       : null;
+
+  /// Exhaustively matches this `ServerCapabilitiesDeclarationProvider` union against all variants.
+  R when<R>({
+    required R Function(bool value) bool,
+    required R Function(DeclarationOptions value) declarationOptions,
+    required R Function(DeclarationRegistrationOptions value)
+    declarationRegistrationOptions,
+  }) {
+    if (asDeclarationOptions case final v?) {
+      return declarationOptions(v);
+    }
+    if (asDeclarationRegistrationOptions case final v?) {
+      return declarationRegistrationOptions(v);
+    }
+    if (asBool case final v?) {
+      return bool(v);
+    }
+    throw FormatException(
+      'Invalid ServerCapabilitiesDeclarationProvider union value: $value',
+    );
+  }
+
+  /// Matches this `ServerCapabilitiesDeclarationProvider` union against the provided callbacks,
+  /// falling back to [orElse].
+  R maybeWhen<R>({
+    required R Function() orElse,
+    R Function(bool value)? bool,
+    R Function(DeclarationOptions value)? declarationOptions,
+    R Function(DeclarationRegistrationOptions value)?
+    declarationRegistrationOptions,
+  }) {
+    if (asDeclarationOptions case final v?) {
+      return declarationOptions != null ? declarationOptions(v) : orElse();
+    }
+    if (asDeclarationRegistrationOptions case final v?) {
+      return declarationRegistrationOptions != null
+          ? declarationRegistrationOptions(v)
+          : orElse();
+    }
+    if (asBool case final v?) {
+      return bool != null ? bool(v) : orElse();
+    }
+    return orElse();
+  }
 }
 
 /// Inline union: ServerCapabilitiesDefinitionProvider.
@@ -1306,6 +2579,38 @@ extension type const ServerCapabilitiesDefinitionProvider._(Object value) {
       : isDefinitionOptions
       ? DefinitionOptions.fromJson(value as Map<String, dynamic>)
       : null;
+
+  /// Exhaustively matches this `ServerCapabilitiesDefinitionProvider` union against all variants.
+  R when<R>({
+    required R Function(bool value) bool,
+    required R Function(DefinitionOptions value) definitionOptions,
+  }) {
+    if (asDefinitionOptions case final v?) {
+      return definitionOptions(v);
+    }
+    if (asBool case final v?) {
+      return bool(v);
+    }
+    throw FormatException(
+      'Invalid ServerCapabilitiesDefinitionProvider union value: $value',
+    );
+  }
+
+  /// Matches this `ServerCapabilitiesDefinitionProvider` union against the provided callbacks,
+  /// falling back to [orElse].
+  R maybeWhen<R>({
+    required R Function() orElse,
+    R Function(bool value)? bool,
+    R Function(DefinitionOptions value)? definitionOptions,
+  }) {
+    if (asDefinitionOptions case final v?) {
+      return definitionOptions != null ? definitionOptions(v) : orElse();
+    }
+    if (asBool case final v?) {
+      return bool != null ? bool(v) : orElse();
+    }
+    return orElse();
+  }
 }
 
 /// Inline union: ServerCapabilitiesTypeDefinitionProvider.
@@ -1355,6 +2660,52 @@ extension type const ServerCapabilitiesTypeDefinitionProvider._(Object value) {
           value as Map<String, dynamic>,
         )
       : null;
+
+  /// Exhaustively matches this `ServerCapabilitiesTypeDefinitionProvider` union against all variants.
+  R when<R>({
+    required R Function(bool value) bool,
+    required R Function(TypeDefinitionOptions value) typeDefinitionOptions,
+    required R Function(TypeDefinitionRegistrationOptions value)
+    typeDefinitionRegistrationOptions,
+  }) {
+    if (asTypeDefinitionOptions case final v?) {
+      return typeDefinitionOptions(v);
+    }
+    if (asTypeDefinitionRegistrationOptions case final v?) {
+      return typeDefinitionRegistrationOptions(v);
+    }
+    if (asBool case final v?) {
+      return bool(v);
+    }
+    throw FormatException(
+      'Invalid ServerCapabilitiesTypeDefinitionProvider union value: $value',
+    );
+  }
+
+  /// Matches this `ServerCapabilitiesTypeDefinitionProvider` union against the provided callbacks,
+  /// falling back to [orElse].
+  R maybeWhen<R>({
+    required R Function() orElse,
+    R Function(bool value)? bool,
+    R Function(TypeDefinitionOptions value)? typeDefinitionOptions,
+    R Function(TypeDefinitionRegistrationOptions value)?
+    typeDefinitionRegistrationOptions,
+  }) {
+    if (asTypeDefinitionOptions case final v?) {
+      return typeDefinitionOptions != null
+          ? typeDefinitionOptions(v)
+          : orElse();
+    }
+    if (asTypeDefinitionRegistrationOptions case final v?) {
+      return typeDefinitionRegistrationOptions != null
+          ? typeDefinitionRegistrationOptions(v)
+          : orElse();
+    }
+    if (asBool case final v?) {
+      return bool != null ? bool(v) : orElse();
+    }
+    return orElse();
+  }
 }
 
 /// Inline union: ServerCapabilitiesImplementationProvider.
@@ -1404,6 +2755,52 @@ extension type const ServerCapabilitiesImplementationProvider._(Object value) {
           value as Map<String, dynamic>,
         )
       : null;
+
+  /// Exhaustively matches this `ServerCapabilitiesImplementationProvider` union against all variants.
+  R when<R>({
+    required R Function(bool value) bool,
+    required R Function(ImplementationOptions value) implementationOptions,
+    required R Function(ImplementationRegistrationOptions value)
+    implementationRegistrationOptions,
+  }) {
+    if (asImplementationOptions case final v?) {
+      return implementationOptions(v);
+    }
+    if (asImplementationRegistrationOptions case final v?) {
+      return implementationRegistrationOptions(v);
+    }
+    if (asBool case final v?) {
+      return bool(v);
+    }
+    throw FormatException(
+      'Invalid ServerCapabilitiesImplementationProvider union value: $value',
+    );
+  }
+
+  /// Matches this `ServerCapabilitiesImplementationProvider` union against the provided callbacks,
+  /// falling back to [orElse].
+  R maybeWhen<R>({
+    required R Function() orElse,
+    R Function(bool value)? bool,
+    R Function(ImplementationOptions value)? implementationOptions,
+    R Function(ImplementationRegistrationOptions value)?
+    implementationRegistrationOptions,
+  }) {
+    if (asImplementationOptions case final v?) {
+      return implementationOptions != null
+          ? implementationOptions(v)
+          : orElse();
+    }
+    if (asImplementationRegistrationOptions case final v?) {
+      return implementationRegistrationOptions != null
+          ? implementationRegistrationOptions(v)
+          : orElse();
+    }
+    if (asBool case final v?) {
+      return bool != null ? bool(v) : orElse();
+    }
+    return orElse();
+  }
 }
 
 /// Inline union: ServerCapabilitiesReferencesProvider.
@@ -1432,6 +2829,38 @@ extension type const ServerCapabilitiesReferencesProvider._(Object value) {
       : isReferenceOptions
       ? ReferenceOptions.fromJson(value as Map<String, dynamic>)
       : null;
+
+  /// Exhaustively matches this `ServerCapabilitiesReferencesProvider` union against all variants.
+  R when<R>({
+    required R Function(bool value) bool,
+    required R Function(ReferenceOptions value) referenceOptions,
+  }) {
+    if (asReferenceOptions case final v?) {
+      return referenceOptions(v);
+    }
+    if (asBool case final v?) {
+      return bool(v);
+    }
+    throw FormatException(
+      'Invalid ServerCapabilitiesReferencesProvider union value: $value',
+    );
+  }
+
+  /// Matches this `ServerCapabilitiesReferencesProvider` union against the provided callbacks,
+  /// falling back to [orElse].
+  R maybeWhen<R>({
+    required R Function() orElse,
+    R Function(bool value)? bool,
+    R Function(ReferenceOptions value)? referenceOptions,
+  }) {
+    if (asReferenceOptions case final v?) {
+      return referenceOptions != null ? referenceOptions(v) : orElse();
+    }
+    if (asBool case final v?) {
+      return bool != null ? bool(v) : orElse();
+    }
+    return orElse();
+  }
 }
 
 /// Inline union: ServerCapabilitiesDocumentHighlightProvider.
@@ -1464,6 +2893,41 @@ extension type const ServerCapabilitiesDocumentHighlightProvider._(
       : isDocumentHighlightOptions
       ? DocumentHighlightOptions.fromJson(value as Map<String, dynamic>)
       : null;
+
+  /// Exhaustively matches this `ServerCapabilitiesDocumentHighlightProvider` union against all variants.
+  R when<R>({
+    required R Function(bool value) bool,
+    required R Function(DocumentHighlightOptions value)
+    documentHighlightOptions,
+  }) {
+    if (asDocumentHighlightOptions case final v?) {
+      return documentHighlightOptions(v);
+    }
+    if (asBool case final v?) {
+      return bool(v);
+    }
+    throw FormatException(
+      'Invalid ServerCapabilitiesDocumentHighlightProvider union value: $value',
+    );
+  }
+
+  /// Matches this `ServerCapabilitiesDocumentHighlightProvider` union against the provided callbacks,
+  /// falling back to [orElse].
+  R maybeWhen<R>({
+    required R Function() orElse,
+    R Function(bool value)? bool,
+    R Function(DocumentHighlightOptions value)? documentHighlightOptions,
+  }) {
+    if (asDocumentHighlightOptions case final v?) {
+      return documentHighlightOptions != null
+          ? documentHighlightOptions(v)
+          : orElse();
+    }
+    if (asBool case final v?) {
+      return bool != null ? bool(v) : orElse();
+    }
+    return orElse();
+  }
 }
 
 /// Inline union: ServerCapabilitiesDocumentSymbolProvider.
@@ -1493,6 +2957,40 @@ extension type const ServerCapabilitiesDocumentSymbolProvider._(Object value) {
       : isDocumentSymbolOptions
       ? DocumentSymbolOptions.fromJson(value as Map<String, dynamic>)
       : null;
+
+  /// Exhaustively matches this `ServerCapabilitiesDocumentSymbolProvider` union against all variants.
+  R when<R>({
+    required R Function(bool value) bool,
+    required R Function(DocumentSymbolOptions value) documentSymbolOptions,
+  }) {
+    if (asDocumentSymbolOptions case final v?) {
+      return documentSymbolOptions(v);
+    }
+    if (asBool case final v?) {
+      return bool(v);
+    }
+    throw FormatException(
+      'Invalid ServerCapabilitiesDocumentSymbolProvider union value: $value',
+    );
+  }
+
+  /// Matches this `ServerCapabilitiesDocumentSymbolProvider` union against the provided callbacks,
+  /// falling back to [orElse].
+  R maybeWhen<R>({
+    required R Function() orElse,
+    R Function(bool value)? bool,
+    R Function(DocumentSymbolOptions value)? documentSymbolOptions,
+  }) {
+    if (asDocumentSymbolOptions case final v?) {
+      return documentSymbolOptions != null
+          ? documentSymbolOptions(v)
+          : orElse();
+    }
+    if (asBool case final v?) {
+      return bool != null ? bool(v) : orElse();
+    }
+    return orElse();
+  }
 }
 
 /// Inline union: ServerCapabilitiesCodeActionProvider.
@@ -1521,6 +3019,38 @@ extension type const ServerCapabilitiesCodeActionProvider._(Object value) {
       : isCodeActionOptions
       ? CodeActionOptions.fromJson(value as Map<String, dynamic>)
       : null;
+
+  /// Exhaustively matches this `ServerCapabilitiesCodeActionProvider` union against all variants.
+  R when<R>({
+    required R Function(bool value) bool,
+    required R Function(CodeActionOptions value) codeActionOptions,
+  }) {
+    if (asCodeActionOptions case final v?) {
+      return codeActionOptions(v);
+    }
+    if (asBool case final v?) {
+      return bool(v);
+    }
+    throw FormatException(
+      'Invalid ServerCapabilitiesCodeActionProvider union value: $value',
+    );
+  }
+
+  /// Matches this `ServerCapabilitiesCodeActionProvider` union against the provided callbacks,
+  /// falling back to [orElse].
+  R maybeWhen<R>({
+    required R Function() orElse,
+    R Function(bool value)? bool,
+    R Function(CodeActionOptions value)? codeActionOptions,
+  }) {
+    if (asCodeActionOptions case final v?) {
+      return codeActionOptions != null ? codeActionOptions(v) : orElse();
+    }
+    if (asBool case final v?) {
+      return bool != null ? bool(v) : orElse();
+    }
+    return orElse();
+  }
 }
 
 /// Inline union: ServerCapabilitiesColorProvider.
@@ -1568,6 +3098,50 @@ extension type const ServerCapabilitiesColorProvider._(Object value) {
       : isDocumentColorRegistrationOptions
       ? DocumentColorRegistrationOptions.fromJson(value as Map<String, dynamic>)
       : null;
+
+  /// Exhaustively matches this `ServerCapabilitiesColorProvider` union against all variants.
+  R when<R>({
+    required R Function(bool value) bool,
+    required R Function(DocumentColorOptions value) documentColorOptions,
+    required R Function(DocumentColorRegistrationOptions value)
+    documentColorRegistrationOptions,
+  }) {
+    if (asDocumentColorOptions case final v?) {
+      return documentColorOptions(v);
+    }
+    if (asDocumentColorRegistrationOptions case final v?) {
+      return documentColorRegistrationOptions(v);
+    }
+    if (asBool case final v?) {
+      return bool(v);
+    }
+    throw FormatException(
+      'Invalid ServerCapabilitiesColorProvider union value: $value',
+    );
+  }
+
+  /// Matches this `ServerCapabilitiesColorProvider` union against the provided callbacks,
+  /// falling back to [orElse].
+  R maybeWhen<R>({
+    required R Function() orElse,
+    R Function(bool value)? bool,
+    R Function(DocumentColorOptions value)? documentColorOptions,
+    R Function(DocumentColorRegistrationOptions value)?
+    documentColorRegistrationOptions,
+  }) {
+    if (asDocumentColorOptions case final v?) {
+      return documentColorOptions != null ? documentColorOptions(v) : orElse();
+    }
+    if (asDocumentColorRegistrationOptions case final v?) {
+      return documentColorRegistrationOptions != null
+          ? documentColorRegistrationOptions(v)
+          : orElse();
+    }
+    if (asBool case final v?) {
+      return bool != null ? bool(v) : orElse();
+    }
+    return orElse();
+  }
 }
 
 /// Inline union: ServerCapabilitiesWorkspaceSymbolProvider.
@@ -1598,6 +3172,40 @@ extension type const ServerCapabilitiesWorkspaceSymbolProvider._(Object value) {
       : isWorkspaceSymbolOptions
       ? WorkspaceSymbolOptions.fromJson(value as Map<String, dynamic>)
       : null;
+
+  /// Exhaustively matches this `ServerCapabilitiesWorkspaceSymbolProvider` union against all variants.
+  R when<R>({
+    required R Function(bool value) bool,
+    required R Function(WorkspaceSymbolOptions value) workspaceSymbolOptions,
+  }) {
+    if (asWorkspaceSymbolOptions case final v?) {
+      return workspaceSymbolOptions(v);
+    }
+    if (asBool case final v?) {
+      return bool(v);
+    }
+    throw FormatException(
+      'Invalid ServerCapabilitiesWorkspaceSymbolProvider union value: $value',
+    );
+  }
+
+  /// Matches this `ServerCapabilitiesWorkspaceSymbolProvider` union against the provided callbacks,
+  /// falling back to [orElse].
+  R maybeWhen<R>({
+    required R Function() orElse,
+    R Function(bool value)? bool,
+    R Function(WorkspaceSymbolOptions value)? workspaceSymbolOptions,
+  }) {
+    if (asWorkspaceSymbolOptions case final v?) {
+      return workspaceSymbolOptions != null
+          ? workspaceSymbolOptions(v)
+          : orElse();
+    }
+    if (asBool case final v?) {
+      return bool != null ? bool(v) : orElse();
+    }
+    return orElse();
+  }
 }
 
 /// Inline union: ServerCapabilitiesDocumentFormattingProvider.
@@ -1630,6 +3238,41 @@ extension type const ServerCapabilitiesDocumentFormattingProvider._(
       : isDocumentFormattingOptions
       ? DocumentFormattingOptions.fromJson(value as Map<String, dynamic>)
       : null;
+
+  /// Exhaustively matches this `ServerCapabilitiesDocumentFormattingProvider` union against all variants.
+  R when<R>({
+    required R Function(bool value) bool,
+    required R Function(DocumentFormattingOptions value)
+    documentFormattingOptions,
+  }) {
+    if (asDocumentFormattingOptions case final v?) {
+      return documentFormattingOptions(v);
+    }
+    if (asBool case final v?) {
+      return bool(v);
+    }
+    throw FormatException(
+      'Invalid ServerCapabilitiesDocumentFormattingProvider union value: $value',
+    );
+  }
+
+  /// Matches this `ServerCapabilitiesDocumentFormattingProvider` union against the provided callbacks,
+  /// falling back to [orElse].
+  R maybeWhen<R>({
+    required R Function() orElse,
+    R Function(bool value)? bool,
+    R Function(DocumentFormattingOptions value)? documentFormattingOptions,
+  }) {
+    if (asDocumentFormattingOptions case final v?) {
+      return documentFormattingOptions != null
+          ? documentFormattingOptions(v)
+          : orElse();
+    }
+    if (asBool case final v?) {
+      return bool != null ? bool(v) : orElse();
+    }
+    return orElse();
+  }
 }
 
 /// Inline union: ServerCapabilitiesDocumentRangeFormattingProvider.
@@ -1663,6 +3306,42 @@ extension type const ServerCapabilitiesDocumentRangeFormattingProvider._(
       : isDocumentRangeFormattingOptions
       ? DocumentRangeFormattingOptions.fromJson(value as Map<String, dynamic>)
       : null;
+
+  /// Exhaustively matches this `ServerCapabilitiesDocumentRangeFormattingProvider` union against all variants.
+  R when<R>({
+    required R Function(bool value) bool,
+    required R Function(DocumentRangeFormattingOptions value)
+    documentRangeFormattingOptions,
+  }) {
+    if (asDocumentRangeFormattingOptions case final v?) {
+      return documentRangeFormattingOptions(v);
+    }
+    if (asBool case final v?) {
+      return bool(v);
+    }
+    throw FormatException(
+      'Invalid ServerCapabilitiesDocumentRangeFormattingProvider union value: $value',
+    );
+  }
+
+  /// Matches this `ServerCapabilitiesDocumentRangeFormattingProvider` union against the provided callbacks,
+  /// falling back to [orElse].
+  R maybeWhen<R>({
+    required R Function() orElse,
+    R Function(bool value)? bool,
+    R Function(DocumentRangeFormattingOptions value)?
+    documentRangeFormattingOptions,
+  }) {
+    if (asDocumentRangeFormattingOptions case final v?) {
+      return documentRangeFormattingOptions != null
+          ? documentRangeFormattingOptions(v)
+          : orElse();
+    }
+    if (asBool case final v?) {
+      return bool != null ? bool(v) : orElse();
+    }
+    return orElse();
+  }
 }
 
 /// Inline union: ServerCapabilitiesRenameProvider.
@@ -1690,6 +3369,38 @@ extension type const ServerCapabilitiesRenameProvider._(Object value) {
       : isRenameOptions
       ? RenameOptions.fromJson(value as Map<String, dynamic>)
       : null;
+
+  /// Exhaustively matches this `ServerCapabilitiesRenameProvider` union against all variants.
+  R when<R>({
+    required R Function(bool value) bool,
+    required R Function(RenameOptions value) renameOptions,
+  }) {
+    if (asRenameOptions case final v?) {
+      return renameOptions(v);
+    }
+    if (asBool case final v?) {
+      return bool(v);
+    }
+    throw FormatException(
+      'Invalid ServerCapabilitiesRenameProvider union value: $value',
+    );
+  }
+
+  /// Matches this `ServerCapabilitiesRenameProvider` union against the provided callbacks,
+  /// falling back to [orElse].
+  R maybeWhen<R>({
+    required R Function() orElse,
+    R Function(bool value)? bool,
+    R Function(RenameOptions value)? renameOptions,
+  }) {
+    if (asRenameOptions case final v?) {
+      return renameOptions != null ? renameOptions(v) : orElse();
+    }
+    if (asBool case final v?) {
+      return bool != null ? bool(v) : orElse();
+    }
+    return orElse();
+  }
 }
 
 /// Inline union: ServerCapabilitiesFoldingRangeProvider.
@@ -1736,6 +3447,50 @@ extension type const ServerCapabilitiesFoldingRangeProvider._(Object value) {
       : isFoldingRangeRegistrationOptions
       ? FoldingRangeRegistrationOptions.fromJson(value as Map<String, dynamic>)
       : null;
+
+  /// Exhaustively matches this `ServerCapabilitiesFoldingRangeProvider` union against all variants.
+  R when<R>({
+    required R Function(bool value) bool,
+    required R Function(FoldingRangeOptions value) foldingRangeOptions,
+    required R Function(FoldingRangeRegistrationOptions value)
+    foldingRangeRegistrationOptions,
+  }) {
+    if (asFoldingRangeOptions case final v?) {
+      return foldingRangeOptions(v);
+    }
+    if (asFoldingRangeRegistrationOptions case final v?) {
+      return foldingRangeRegistrationOptions(v);
+    }
+    if (asBool case final v?) {
+      return bool(v);
+    }
+    throw FormatException(
+      'Invalid ServerCapabilitiesFoldingRangeProvider union value: $value',
+    );
+  }
+
+  /// Matches this `ServerCapabilitiesFoldingRangeProvider` union against the provided callbacks,
+  /// falling back to [orElse].
+  R maybeWhen<R>({
+    required R Function() orElse,
+    R Function(bool value)? bool,
+    R Function(FoldingRangeOptions value)? foldingRangeOptions,
+    R Function(FoldingRangeRegistrationOptions value)?
+    foldingRangeRegistrationOptions,
+  }) {
+    if (asFoldingRangeOptions case final v?) {
+      return foldingRangeOptions != null ? foldingRangeOptions(v) : orElse();
+    }
+    if (asFoldingRangeRegistrationOptions case final v?) {
+      return foldingRangeRegistrationOptions != null
+          ? foldingRangeRegistrationOptions(v)
+          : orElse();
+    }
+    if (asBool case final v?) {
+      return bool != null ? bool(v) : orElse();
+    }
+    return orElse();
+  }
 }
 
 /// Inline union: ServerCapabilitiesSelectionRangeProvider.
@@ -1785,6 +3540,52 @@ extension type const ServerCapabilitiesSelectionRangeProvider._(Object value) {
           value as Map<String, dynamic>,
         )
       : null;
+
+  /// Exhaustively matches this `ServerCapabilitiesSelectionRangeProvider` union against all variants.
+  R when<R>({
+    required R Function(bool value) bool,
+    required R Function(SelectionRangeOptions value) selectionRangeOptions,
+    required R Function(SelectionRangeRegistrationOptions value)
+    selectionRangeRegistrationOptions,
+  }) {
+    if (asSelectionRangeOptions case final v?) {
+      return selectionRangeOptions(v);
+    }
+    if (asSelectionRangeRegistrationOptions case final v?) {
+      return selectionRangeRegistrationOptions(v);
+    }
+    if (asBool case final v?) {
+      return bool(v);
+    }
+    throw FormatException(
+      'Invalid ServerCapabilitiesSelectionRangeProvider union value: $value',
+    );
+  }
+
+  /// Matches this `ServerCapabilitiesSelectionRangeProvider` union against the provided callbacks,
+  /// falling back to [orElse].
+  R maybeWhen<R>({
+    required R Function() orElse,
+    R Function(bool value)? bool,
+    R Function(SelectionRangeOptions value)? selectionRangeOptions,
+    R Function(SelectionRangeRegistrationOptions value)?
+    selectionRangeRegistrationOptions,
+  }) {
+    if (asSelectionRangeOptions case final v?) {
+      return selectionRangeOptions != null
+          ? selectionRangeOptions(v)
+          : orElse();
+    }
+    if (asSelectionRangeRegistrationOptions case final v?) {
+      return selectionRangeRegistrationOptions != null
+          ? selectionRangeRegistrationOptions(v)
+          : orElse();
+    }
+    if (asBool case final v?) {
+      return bool != null ? bool(v) : orElse();
+    }
+    return orElse();
+  }
 }
 
 /// Inline union: ServerCapabilitiesCallHierarchyProvider.
@@ -1832,6 +3633,50 @@ extension type const ServerCapabilitiesCallHierarchyProvider._(Object value) {
       : isCallHierarchyRegistrationOptions
       ? CallHierarchyRegistrationOptions.fromJson(value as Map<String, dynamic>)
       : null;
+
+  /// Exhaustively matches this `ServerCapabilitiesCallHierarchyProvider` union against all variants.
+  R when<R>({
+    required R Function(bool value) bool,
+    required R Function(CallHierarchyOptions value) callHierarchyOptions,
+    required R Function(CallHierarchyRegistrationOptions value)
+    callHierarchyRegistrationOptions,
+  }) {
+    if (asCallHierarchyOptions case final v?) {
+      return callHierarchyOptions(v);
+    }
+    if (asCallHierarchyRegistrationOptions case final v?) {
+      return callHierarchyRegistrationOptions(v);
+    }
+    if (asBool case final v?) {
+      return bool(v);
+    }
+    throw FormatException(
+      'Invalid ServerCapabilitiesCallHierarchyProvider union value: $value',
+    );
+  }
+
+  /// Matches this `ServerCapabilitiesCallHierarchyProvider` union against the provided callbacks,
+  /// falling back to [orElse].
+  R maybeWhen<R>({
+    required R Function() orElse,
+    R Function(bool value)? bool,
+    R Function(CallHierarchyOptions value)? callHierarchyOptions,
+    R Function(CallHierarchyRegistrationOptions value)?
+    callHierarchyRegistrationOptions,
+  }) {
+    if (asCallHierarchyOptions case final v?) {
+      return callHierarchyOptions != null ? callHierarchyOptions(v) : orElse();
+    }
+    if (asCallHierarchyRegistrationOptions case final v?) {
+      return callHierarchyRegistrationOptions != null
+          ? callHierarchyRegistrationOptions(v)
+          : orElse();
+    }
+    if (asBool case final v?) {
+      return bool != null ? bool(v) : orElse();
+    }
+    return orElse();
+  }
 }
 
 /// Inline union: ServerCapabilitiesLinkedEditingRangeProvider.
@@ -1885,6 +3730,53 @@ extension type const ServerCapabilitiesLinkedEditingRangeProvider._(
           value as Map<String, dynamic>,
         )
       : null;
+
+  /// Exhaustively matches this `ServerCapabilitiesLinkedEditingRangeProvider` union against all variants.
+  R when<R>({
+    required R Function(bool value) bool,
+    required R Function(LinkedEditingRangeOptions value)
+    linkedEditingRangeOptions,
+    required R Function(LinkedEditingRangeRegistrationOptions value)
+    linkedEditingRangeRegistrationOptions,
+  }) {
+    if (asLinkedEditingRangeOptions case final v?) {
+      return linkedEditingRangeOptions(v);
+    }
+    if (asLinkedEditingRangeRegistrationOptions case final v?) {
+      return linkedEditingRangeRegistrationOptions(v);
+    }
+    if (asBool case final v?) {
+      return bool(v);
+    }
+    throw FormatException(
+      'Invalid ServerCapabilitiesLinkedEditingRangeProvider union value: $value',
+    );
+  }
+
+  /// Matches this `ServerCapabilitiesLinkedEditingRangeProvider` union against the provided callbacks,
+  /// falling back to [orElse].
+  R maybeWhen<R>({
+    required R Function() orElse,
+    R Function(bool value)? bool,
+    R Function(LinkedEditingRangeOptions value)? linkedEditingRangeOptions,
+    R Function(LinkedEditingRangeRegistrationOptions value)?
+    linkedEditingRangeRegistrationOptions,
+  }) {
+    if (asLinkedEditingRangeOptions case final v?) {
+      return linkedEditingRangeOptions != null
+          ? linkedEditingRangeOptions(v)
+          : orElse();
+    }
+    if (asLinkedEditingRangeRegistrationOptions case final v?) {
+      return linkedEditingRangeRegistrationOptions != null
+          ? linkedEditingRangeRegistrationOptions(v)
+          : orElse();
+    }
+    if (asBool case final v?) {
+      return bool != null ? bool(v) : orElse();
+    }
+    return orElse();
+  }
 }
 
 /// Inline union: ServerCapabilitiesSemanticTokensProvider.
@@ -1905,6 +3797,7 @@ extension type const ServerCapabilitiesSemanticTokensProvider._(Object value) {
   bool get isSemanticTokensOptions =>
       value is SemanticTokensOptions ||
       value is Map<String, dynamic> &&
+          (value as Map<String, dynamic>).containsKey('legend') &&
           !(value as Map<String, dynamic>).containsKey('documentSelector');
 
   SemanticTokensOptions? get asSemanticTokensOptions =>
@@ -1927,6 +3820,44 @@ extension type const ServerCapabilitiesSemanticTokensProvider._(Object value) {
           value as Map<String, dynamic>,
         )
       : null;
+
+  /// Exhaustively matches this `ServerCapabilitiesSemanticTokensProvider` union against all variants.
+  R when<R>({
+    required R Function(SemanticTokensOptions value) semanticTokensOptions,
+    required R Function(SemanticTokensRegistrationOptions value)
+    semanticTokensRegistrationOptions,
+  }) {
+    if (asSemanticTokensOptions case final v?) {
+      return semanticTokensOptions(v);
+    }
+    if (asSemanticTokensRegistrationOptions case final v?) {
+      return semanticTokensRegistrationOptions(v);
+    }
+    throw FormatException(
+      'Invalid ServerCapabilitiesSemanticTokensProvider union value: $value',
+    );
+  }
+
+  /// Matches this `ServerCapabilitiesSemanticTokensProvider` union against the provided callbacks,
+  /// falling back to [orElse].
+  R maybeWhen<R>({
+    required R Function() orElse,
+    R Function(SemanticTokensOptions value)? semanticTokensOptions,
+    R Function(SemanticTokensRegistrationOptions value)?
+    semanticTokensRegistrationOptions,
+  }) {
+    if (asSemanticTokensOptions case final v?) {
+      return semanticTokensOptions != null
+          ? semanticTokensOptions(v)
+          : orElse();
+    }
+    if (asSemanticTokensRegistrationOptions case final v?) {
+      return semanticTokensRegistrationOptions != null
+          ? semanticTokensRegistrationOptions(v)
+          : orElse();
+    }
+    return orElse();
+  }
 }
 
 /// Inline union: ServerCapabilitiesMonikerProvider.
@@ -1973,6 +3904,49 @@ extension type const ServerCapabilitiesMonikerProvider._(Object value) {
       : isMonikerRegistrationOptions
       ? MonikerRegistrationOptions.fromJson(value as Map<String, dynamic>)
       : null;
+
+  /// Exhaustively matches this `ServerCapabilitiesMonikerProvider` union against all variants.
+  R when<R>({
+    required R Function(bool value) bool,
+    required R Function(MonikerOptions value) monikerOptions,
+    required R Function(MonikerRegistrationOptions value)
+    monikerRegistrationOptions,
+  }) {
+    if (asMonikerOptions case final v?) {
+      return monikerOptions(v);
+    }
+    if (asMonikerRegistrationOptions case final v?) {
+      return monikerRegistrationOptions(v);
+    }
+    if (asBool case final v?) {
+      return bool(v);
+    }
+    throw FormatException(
+      'Invalid ServerCapabilitiesMonikerProvider union value: $value',
+    );
+  }
+
+  /// Matches this `ServerCapabilitiesMonikerProvider` union against the provided callbacks,
+  /// falling back to [orElse].
+  R maybeWhen<R>({
+    required R Function() orElse,
+    R Function(bool value)? bool,
+    R Function(MonikerOptions value)? monikerOptions,
+    R Function(MonikerRegistrationOptions value)? monikerRegistrationOptions,
+  }) {
+    if (asMonikerOptions case final v?) {
+      return monikerOptions != null ? monikerOptions(v) : orElse();
+    }
+    if (asMonikerRegistrationOptions case final v?) {
+      return monikerRegistrationOptions != null
+          ? monikerRegistrationOptions(v)
+          : orElse();
+    }
+    if (asBool case final v?) {
+      return bool != null ? bool(v) : orElse();
+    }
+    return orElse();
+  }
 }
 
 /// Inline union: ServerCapabilitiesTypeHierarchyProvider.
@@ -2020,6 +3994,50 @@ extension type const ServerCapabilitiesTypeHierarchyProvider._(Object value) {
       : isTypeHierarchyRegistrationOptions
       ? TypeHierarchyRegistrationOptions.fromJson(value as Map<String, dynamic>)
       : null;
+
+  /// Exhaustively matches this `ServerCapabilitiesTypeHierarchyProvider` union against all variants.
+  R when<R>({
+    required R Function(bool value) bool,
+    required R Function(TypeHierarchyOptions value) typeHierarchyOptions,
+    required R Function(TypeHierarchyRegistrationOptions value)
+    typeHierarchyRegistrationOptions,
+  }) {
+    if (asTypeHierarchyOptions case final v?) {
+      return typeHierarchyOptions(v);
+    }
+    if (asTypeHierarchyRegistrationOptions case final v?) {
+      return typeHierarchyRegistrationOptions(v);
+    }
+    if (asBool case final v?) {
+      return bool(v);
+    }
+    throw FormatException(
+      'Invalid ServerCapabilitiesTypeHierarchyProvider union value: $value',
+    );
+  }
+
+  /// Matches this `ServerCapabilitiesTypeHierarchyProvider` union against the provided callbacks,
+  /// falling back to [orElse].
+  R maybeWhen<R>({
+    required R Function() orElse,
+    R Function(bool value)? bool,
+    R Function(TypeHierarchyOptions value)? typeHierarchyOptions,
+    R Function(TypeHierarchyRegistrationOptions value)?
+    typeHierarchyRegistrationOptions,
+  }) {
+    if (asTypeHierarchyOptions case final v?) {
+      return typeHierarchyOptions != null ? typeHierarchyOptions(v) : orElse();
+    }
+    if (asTypeHierarchyRegistrationOptions case final v?) {
+      return typeHierarchyRegistrationOptions != null
+          ? typeHierarchyRegistrationOptions(v)
+          : orElse();
+    }
+    if (asBool case final v?) {
+      return bool != null ? bool(v) : orElse();
+    }
+    return orElse();
+  }
 }
 
 /// Inline union: ServerCapabilitiesInlineValueProvider.
@@ -2066,6 +4084,50 @@ extension type const ServerCapabilitiesInlineValueProvider._(Object value) {
       : isInlineValueRegistrationOptions
       ? InlineValueRegistrationOptions.fromJson(value as Map<String, dynamic>)
       : null;
+
+  /// Exhaustively matches this `ServerCapabilitiesInlineValueProvider` union against all variants.
+  R when<R>({
+    required R Function(bool value) bool,
+    required R Function(InlineValueOptions value) inlineValueOptions,
+    required R Function(InlineValueRegistrationOptions value)
+    inlineValueRegistrationOptions,
+  }) {
+    if (asInlineValueOptions case final v?) {
+      return inlineValueOptions(v);
+    }
+    if (asInlineValueRegistrationOptions case final v?) {
+      return inlineValueRegistrationOptions(v);
+    }
+    if (asBool case final v?) {
+      return bool(v);
+    }
+    throw FormatException(
+      'Invalid ServerCapabilitiesInlineValueProvider union value: $value',
+    );
+  }
+
+  /// Matches this `ServerCapabilitiesInlineValueProvider` union against the provided callbacks,
+  /// falling back to [orElse].
+  R maybeWhen<R>({
+    required R Function() orElse,
+    R Function(bool value)? bool,
+    R Function(InlineValueOptions value)? inlineValueOptions,
+    R Function(InlineValueRegistrationOptions value)?
+    inlineValueRegistrationOptions,
+  }) {
+    if (asInlineValueOptions case final v?) {
+      return inlineValueOptions != null ? inlineValueOptions(v) : orElse();
+    }
+    if (asInlineValueRegistrationOptions case final v?) {
+      return inlineValueRegistrationOptions != null
+          ? inlineValueRegistrationOptions(v)
+          : orElse();
+    }
+    if (asBool case final v?) {
+      return bool != null ? bool(v) : orElse();
+    }
+    return orElse();
+  }
 }
 
 /// Inline union: ServerCapabilitiesInlayHintProvider.
@@ -2112,6 +4174,50 @@ extension type const ServerCapabilitiesInlayHintProvider._(Object value) {
       : isInlayHintRegistrationOptions
       ? InlayHintRegistrationOptions.fromJson(value as Map<String, dynamic>)
       : null;
+
+  /// Exhaustively matches this `ServerCapabilitiesInlayHintProvider` union against all variants.
+  R when<R>({
+    required R Function(bool value) bool,
+    required R Function(InlayHintOptions value) inlayHintOptions,
+    required R Function(InlayHintRegistrationOptions value)
+    inlayHintRegistrationOptions,
+  }) {
+    if (asInlayHintOptions case final v?) {
+      return inlayHintOptions(v);
+    }
+    if (asInlayHintRegistrationOptions case final v?) {
+      return inlayHintRegistrationOptions(v);
+    }
+    if (asBool case final v?) {
+      return bool(v);
+    }
+    throw FormatException(
+      'Invalid ServerCapabilitiesInlayHintProvider union value: $value',
+    );
+  }
+
+  /// Matches this `ServerCapabilitiesInlayHintProvider` union against the provided callbacks,
+  /// falling back to [orElse].
+  R maybeWhen<R>({
+    required R Function() orElse,
+    R Function(bool value)? bool,
+    R Function(InlayHintOptions value)? inlayHintOptions,
+    R Function(InlayHintRegistrationOptions value)?
+    inlayHintRegistrationOptions,
+  }) {
+    if (asInlayHintOptions case final v?) {
+      return inlayHintOptions != null ? inlayHintOptions(v) : orElse();
+    }
+    if (asInlayHintRegistrationOptions case final v?) {
+      return inlayHintRegistrationOptions != null
+          ? inlayHintRegistrationOptions(v)
+          : orElse();
+    }
+    if (asBool case final v?) {
+      return bool != null ? bool(v) : orElse();
+    }
+    return orElse();
+  }
 }
 
 /// Inline union: ServerCapabilitiesDiagnosticProvider.
@@ -2132,6 +4238,10 @@ extension type const ServerCapabilitiesDiagnosticProvider._(Object value) {
   bool get isDiagnosticOptions =>
       value is DiagnosticOptions ||
       value is Map<String, dynamic> &&
+          (value as Map<String, dynamic>).containsKey(
+            'interFileDependencies',
+          ) &&
+          (value as Map<String, dynamic>).containsKey('workspaceDiagnostics') &&
           !(value as Map<String, dynamic>).containsKey('documentSelector');
 
   DiagnosticOptions? get asDiagnosticOptions => value is DiagnosticOptions
@@ -2151,6 +4261,42 @@ extension type const ServerCapabilitiesDiagnosticProvider._(Object value) {
       : isDiagnosticRegistrationOptions
       ? DiagnosticRegistrationOptions.fromJson(value as Map<String, dynamic>)
       : null;
+
+  /// Exhaustively matches this `ServerCapabilitiesDiagnosticProvider` union against all variants.
+  R when<R>({
+    required R Function(DiagnosticOptions value) diagnosticOptions,
+    required R Function(DiagnosticRegistrationOptions value)
+    diagnosticRegistrationOptions,
+  }) {
+    if (asDiagnosticOptions case final v?) {
+      return diagnosticOptions(v);
+    }
+    if (asDiagnosticRegistrationOptions case final v?) {
+      return diagnosticRegistrationOptions(v);
+    }
+    throw FormatException(
+      'Invalid ServerCapabilitiesDiagnosticProvider union value: $value',
+    );
+  }
+
+  /// Matches this `ServerCapabilitiesDiagnosticProvider` union against the provided callbacks,
+  /// falling back to [orElse].
+  R maybeWhen<R>({
+    required R Function() orElse,
+    R Function(DiagnosticOptions value)? diagnosticOptions,
+    R Function(DiagnosticRegistrationOptions value)?
+    diagnosticRegistrationOptions,
+  }) {
+    if (asDiagnosticOptions case final v?) {
+      return diagnosticOptions != null ? diagnosticOptions(v) : orElse();
+    }
+    if (asDiagnosticRegistrationOptions case final v?) {
+      return diagnosticRegistrationOptions != null
+          ? diagnosticRegistrationOptions(v)
+          : orElse();
+    }
+    return orElse();
+  }
 }
 
 /// Inline union: ServerCapabilitiesInlineCompletionProvider.
@@ -2183,6 +4329,40 @@ extension type const ServerCapabilitiesInlineCompletionProvider._(
       : isInlineCompletionOptions
       ? InlineCompletionOptions.fromJson(value as Map<String, dynamic>)
       : null;
+
+  /// Exhaustively matches this `ServerCapabilitiesInlineCompletionProvider` union against all variants.
+  R when<R>({
+    required R Function(bool value) bool,
+    required R Function(InlineCompletionOptions value) inlineCompletionOptions,
+  }) {
+    if (asInlineCompletionOptions case final v?) {
+      return inlineCompletionOptions(v);
+    }
+    if (asBool case final v?) {
+      return bool(v);
+    }
+    throw FormatException(
+      'Invalid ServerCapabilitiesInlineCompletionProvider union value: $value',
+    );
+  }
+
+  /// Matches this `ServerCapabilitiesInlineCompletionProvider` union against the provided callbacks,
+  /// falling back to [orElse].
+  R maybeWhen<R>({
+    required R Function() orElse,
+    R Function(bool value)? bool,
+    R Function(InlineCompletionOptions value)? inlineCompletionOptions,
+  }) {
+    if (asInlineCompletionOptions case final v?) {
+      return inlineCompletionOptions != null
+          ? inlineCompletionOptions(v)
+          : orElse();
+    }
+    if (asBool case final v?) {
+      return bool != null ? bool(v) : orElse();
+    }
+    return orElse();
+  }
 }
 
 /// Inline union: SignatureInformationDocumentation.
@@ -2214,6 +4394,38 @@ extension type const SignatureInformationDocumentation._(Object value) {
       : isMarkupContent
       ? MarkupContent.fromJson(value as Map<String, dynamic>)
       : null;
+
+  /// Exhaustively matches this `SignatureInformationDocumentation` union against all variants.
+  R when<R>({
+    required R Function(String value) string,
+    required R Function(MarkupContent value) markupContent,
+  }) {
+    if (asMarkupContent case final v?) {
+      return markupContent(v);
+    }
+    if (asString case final v?) {
+      return string(v);
+    }
+    throw FormatException(
+      'Invalid SignatureInformationDocumentation union value: $value',
+    );
+  }
+
+  /// Matches this `SignatureInformationDocumentation` union against the provided callbacks,
+  /// falling back to [orElse].
+  R maybeWhen<R>({
+    required R Function() orElse,
+    R Function(String value)? string,
+    R Function(MarkupContent value)? markupContent,
+  }) {
+    if (asMarkupContent case final v?) {
+      return markupContent != null ? markupContent(v) : orElse();
+    }
+    if (asString case final v?) {
+      return string != null ? string(v) : orElse();
+    }
+    return orElse();
+  }
 }
 
 /// Inline union: TextDocumentSyncOptionsSave.
@@ -2241,6 +4453,38 @@ extension type const TextDocumentSyncOptionsSave._(Object value) {
       : isSaveOptions
       ? SaveOptions.fromJson(value as Map<String, dynamic>)
       : null;
+
+  /// Exhaustively matches this `TextDocumentSyncOptionsSave` union against all variants.
+  R when<R>({
+    required R Function(bool value) bool,
+    required R Function(SaveOptions value) saveOptions,
+  }) {
+    if (asSaveOptions case final v?) {
+      return saveOptions(v);
+    }
+    if (asBool case final v?) {
+      return bool(v);
+    }
+    throw FormatException(
+      'Invalid TextDocumentSyncOptionsSave union value: $value',
+    );
+  }
+
+  /// Matches this `TextDocumentSyncOptionsSave` union against the provided callbacks,
+  /// falling back to [orElse].
+  R maybeWhen<R>({
+    required R Function() orElse,
+    R Function(bool value)? bool,
+    R Function(SaveOptions value)? saveOptions,
+  }) {
+    if (asSaveOptions case final v?) {
+      return saveOptions != null ? saveOptions(v) : orElse();
+    }
+    if (asBool case final v?) {
+      return bool != null ? bool(v) : orElse();
+    }
+    return orElse();
+  }
 }
 
 /// Inline union: NotebookDocumentSyncOptionsNotebookSelectorItem.
@@ -2251,7 +4495,7 @@ extension type const NotebookDocumentSyncOptionsNotebookSelectorItem._(
     Object json,
   ) = NotebookDocumentSyncOptionsNotebookSelectorItem._;
 
-  factory NotebookDocumentSyncOptionsNotebookSelectorItem.notebookCells({
+  factory NotebookDocumentSyncOptionsNotebookSelectorItem.notebook({
     required Object notebook,
     List<Object>? cells,
   }) => NotebookDocumentSyncOptionsNotebookSelectorItem._({
@@ -2259,21 +4503,91 @@ extension type const NotebookDocumentSyncOptionsNotebookSelectorItem._(
     'cells': ?cells,
   });
 
+  factory NotebookDocumentSyncOptionsNotebookSelectorItem.cells({
+    required List<Object> cells,
+    Object? notebook,
+  }) => NotebookDocumentSyncOptionsNotebookSelectorItem._({
+    'notebook': ?notebook,
+    'cells': cells,
+  });
+
   Object toJson() => value;
 
-  bool get isNotebookCells =>
+  bool get isNotebook =>
       value is Map<String, dynamic> &&
       (value as Map<String, dynamic>).containsKey('notebook');
 
-  ({Object notebook, List<Object>? cells})? get asNotebookCells {
-    if (isNotebookCells) {
+  ({Object notebook, List<Object>? cells})? get asNotebook {
+    if (isNotebook) {
       final map = value as Map<String, dynamic>;
       return (
         notebook: map['notebook'] as Object,
-        cells: map['cells'] as List<Object>?,
+        cells: map['cells'] != null
+            ? (map['cells'] as List)
+                  .map(
+                    (e) => (
+                      language:
+                          (e as Map<String, dynamic>)['language'] as String,
+                    ),
+                  )
+                  .toList()
+            : null,
       );
     }
     return null;
+  }
+
+  bool get isCells =>
+      value is Map<String, dynamic> &&
+      (value as Map<String, dynamic>).containsKey('cells');
+
+  ({Object? notebook, List<Object> cells})? get asCells {
+    if (isCells) {
+      final map = value as Map<String, dynamic>;
+      return (
+        notebook: map['notebook'] as Object?,
+        cells: (map['cells'] as List)
+            .map(
+              (e) =>
+                  (language: (e as Map<String, dynamic>)['language'] as String),
+            )
+            .toList(),
+      );
+    }
+    return null;
+  }
+
+  /// Exhaustively matches this `NotebookDocumentSyncOptionsNotebookSelectorItem` union against all variants.
+  R when<R>({
+    required R Function(({Object notebook, List<Object>? cells}) value)
+    notebook,
+    required R Function(({Object? notebook, List<Object> cells}) value) cells,
+  }) {
+    if (asNotebook case final v?) {
+      return notebook(v);
+    }
+    if (asCells case final v?) {
+      return cells(v);
+    }
+    throw FormatException(
+      'Invalid NotebookDocumentSyncOptionsNotebookSelectorItem union value: $value',
+    );
+  }
+
+  /// Matches this `NotebookDocumentSyncOptionsNotebookSelectorItem` union against the provided callbacks,
+  /// falling back to [orElse].
+  R maybeWhen<R>({
+    required R Function() orElse,
+    R Function(({Object notebook, List<Object>? cells}) value)? notebook,
+    R Function(({Object? notebook, List<Object> cells}) value)? cells,
+  }) {
+    if (asNotebook case final v?) {
+      return notebook != null ? notebook(v) : orElse();
+    }
+    if (asCells case final v?) {
+      return cells != null ? cells(v) : orElse();
+    }
+    return orElse();
   }
 }
 
@@ -2285,7 +4599,7 @@ extension type const NotebookDocumentSyncRegistrationOptionsNotebookSelectorItem
     Object json,
   ) = NotebookDocumentSyncRegistrationOptionsNotebookSelectorItem._;
 
-  factory NotebookDocumentSyncRegistrationOptionsNotebookSelectorItem.notebookCells({
+  factory NotebookDocumentSyncRegistrationOptionsNotebookSelectorItem.notebook({
     required Object notebook,
     List<Object>? cells,
   }) => NotebookDocumentSyncRegistrationOptionsNotebookSelectorItem._({
@@ -2293,21 +4607,91 @@ extension type const NotebookDocumentSyncRegistrationOptionsNotebookSelectorItem
     'cells': ?cells,
   });
 
+  factory NotebookDocumentSyncRegistrationOptionsNotebookSelectorItem.cells({
+    required List<Object> cells,
+    Object? notebook,
+  }) => NotebookDocumentSyncRegistrationOptionsNotebookSelectorItem._({
+    'notebook': ?notebook,
+    'cells': cells,
+  });
+
   Object toJson() => value;
 
-  bool get isNotebookCells =>
+  bool get isNotebook =>
       value is Map<String, dynamic> &&
       (value as Map<String, dynamic>).containsKey('notebook');
 
-  ({Object notebook, List<Object>? cells})? get asNotebookCells {
-    if (isNotebookCells) {
+  ({Object notebook, List<Object>? cells})? get asNotebook {
+    if (isNotebook) {
       final map = value as Map<String, dynamic>;
       return (
         notebook: map['notebook'] as Object,
-        cells: map['cells'] as List<Object>?,
+        cells: map['cells'] != null
+            ? (map['cells'] as List)
+                  .map(
+                    (e) => (
+                      language:
+                          (e as Map<String, dynamic>)['language'] as String,
+                    ),
+                  )
+                  .toList()
+            : null,
       );
     }
     return null;
+  }
+
+  bool get isCells =>
+      value is Map<String, dynamic> &&
+      (value as Map<String, dynamic>).containsKey('cells');
+
+  ({Object? notebook, List<Object> cells})? get asCells {
+    if (isCells) {
+      final map = value as Map<String, dynamic>;
+      return (
+        notebook: map['notebook'] as Object?,
+        cells: (map['cells'] as List)
+            .map(
+              (e) =>
+                  (language: (e as Map<String, dynamic>)['language'] as String),
+            )
+            .toList(),
+      );
+    }
+    return null;
+  }
+
+  /// Exhaustively matches this `NotebookDocumentSyncRegistrationOptionsNotebookSelectorItem` union against all variants.
+  R when<R>({
+    required R Function(({Object notebook, List<Object>? cells}) value)
+    notebook,
+    required R Function(({Object? notebook, List<Object> cells}) value) cells,
+  }) {
+    if (asNotebook case final v?) {
+      return notebook(v);
+    }
+    if (asCells case final v?) {
+      return cells(v);
+    }
+    throw FormatException(
+      'Invalid NotebookDocumentSyncRegistrationOptionsNotebookSelectorItem union value: $value',
+    );
+  }
+
+  /// Matches this `NotebookDocumentSyncRegistrationOptionsNotebookSelectorItem` union against the provided callbacks,
+  /// falling back to [orElse].
+  R maybeWhen<R>({
+    required R Function() orElse,
+    R Function(({Object notebook, List<Object>? cells}) value)? notebook,
+    R Function(({Object? notebook, List<Object> cells}) value)? cells,
+  }) {
+    if (asNotebook case final v?) {
+      return notebook != null ? notebook(v) : orElse();
+    }
+    if (asCells case final v?) {
+      return cells != null ? cells(v) : orElse();
+    }
+    return orElse();
   }
 }
 
@@ -2340,6 +4724,38 @@ extension type const ParameterInformationDocumentation._(Object value) {
       : isMarkupContent
       ? MarkupContent.fromJson(value as Map<String, dynamic>)
       : null;
+
+  /// Exhaustively matches this `ParameterInformationDocumentation` union against all variants.
+  R when<R>({
+    required R Function(String value) string,
+    required R Function(MarkupContent value) markupContent,
+  }) {
+    if (asMarkupContent case final v?) {
+      return markupContent(v);
+    }
+    if (asString case final v?) {
+      return string(v);
+    }
+    throw FormatException(
+      'Invalid ParameterInformationDocumentation union value: $value',
+    );
+  }
+
+  /// Matches this `ParameterInformationDocumentation` union against the provided callbacks,
+  /// falling back to [orElse].
+  R maybeWhen<R>({
+    required R Function() orElse,
+    R Function(String value)? string,
+    R Function(MarkupContent value)? markupContent,
+  }) {
+    if (asMarkupContent case final v?) {
+      return markupContent != null ? markupContent(v) : orElse();
+    }
+    if (asString case final v?) {
+      return string != null ? string(v) : orElse();
+    }
+    return orElse();
+  }
 }
 
 /// Inline union: NotebookCellTextDocumentFilterNotebook.
@@ -2369,11 +4785,41 @@ extension type const NotebookCellTextDocumentFilterNotebook._(Object value) {
           (value as Map<String, dynamic>).containsKey('pattern');
 
   NotebookDocumentFilter? get asNotebookDocumentFilter =>
-      value is NotebookDocumentFilter
-      ? value as NotebookDocumentFilter
-      : isNotebookDocumentFilter
-      ? NotebookDocumentFilter.fromJson(value)
-      : null;
+      isNotebookDocumentFilter ? NotebookDocumentFilter.fromJson(value) : null;
+
+  /// Exhaustively matches this `NotebookCellTextDocumentFilterNotebook` union against all variants.
+  R when<R>({
+    required R Function(String value) string,
+    required R Function(NotebookDocumentFilter value) notebookDocumentFilter,
+  }) {
+    if (asString case final v?) {
+      return string(v);
+    }
+    if (asNotebookDocumentFilter case final v?) {
+      return notebookDocumentFilter(v);
+    }
+    throw FormatException(
+      'Invalid NotebookCellTextDocumentFilterNotebook union value: $value',
+    );
+  }
+
+  /// Matches this `NotebookCellTextDocumentFilterNotebook` union against the provided callbacks,
+  /// falling back to [orElse].
+  R maybeWhen<R>({
+    required R Function() orElse,
+    R Function(String value)? string,
+    R Function(NotebookDocumentFilter value)? notebookDocumentFilter,
+  }) {
+    if (asString case final v?) {
+      return string != null ? string(v) : orElse();
+    }
+    if (asNotebookDocumentFilter case final v?) {
+      return notebookDocumentFilter != null
+          ? notebookDocumentFilter(v)
+          : orElse();
+    }
+    return orElse();
+  }
 }
 
 /// Inline union: RelativePatternBaseUri.
@@ -2404,6 +4850,36 @@ extension type const RelativePatternBaseUri._(Object value) {
   bool get isString => value is String;
 
   String? get asString => isString ? value as String : null;
+
+  /// Exhaustively matches this `RelativePatternBaseUri` union against all variants.
+  R when<R>({
+    required R Function(WorkspaceFolder value) workspaceFolder,
+    required R Function(String value) string,
+  }) {
+    if (asWorkspaceFolder case final v?) {
+      return workspaceFolder(v);
+    }
+    if (asString case final v?) {
+      return string(v);
+    }
+    throw FormatException('Invalid RelativePatternBaseUri union value: $value');
+  }
+
+  /// Matches this `RelativePatternBaseUri` union against the provided callbacks,
+  /// falling back to [orElse].
+  R maybeWhen<R>({
+    required R Function() orElse,
+    R Function(WorkspaceFolder value)? workspaceFolder,
+    R Function(String value)? string,
+  }) {
+    if (asWorkspaceFolder case final v?) {
+      return workspaceFolder != null ? workspaceFolder(v) : orElse();
+    }
+    if (asString case final v?) {
+      return string != null ? string(v) : orElse();
+    }
+    return orElse();
+  }
 }
 
 /// Inline union: ImplementationResult.
@@ -2430,20 +4906,56 @@ extension type const ImplementationResult._(Object? value) {
           (value! as Map<String, dynamic>).containsKey('range') ||
       value is List;
 
-  Definition? get asDefinition => value! is Definition
-      ? value! as Definition
-      : isDefinition
-      ? Definition.fromJson(value!)
-      : null;
+  Definition? get asDefinition =>
+      isDefinition ? Definition.fromJson(value!) : null;
 
   bool get isDefinitionLinkList => value is List;
 
-  List<DefinitionLink>? get asDefinitionLinkList =>
-      isDefinitionLinkList ? value! as List<DefinitionLink> : null;
+  List<DefinitionLink>? get asDefinitionLinkList => isDefinitionLinkList
+      ? (value! as List).cast<DefinitionLink>().toList()
+      : null;
 
   bool get isNull => value == null;
 
   Object? get asNull => null;
+
+  /// Exhaustively matches this `ImplementationResult` union against all variants.
+  R when<R>({
+    required R Function(Definition value) definition,
+    required R Function(List<DefinitionLink> value) definitionLinkList,
+    required R Function() nullValue,
+  }) {
+    if (isNull) {
+      return nullValue();
+    }
+    if (asDefinitionLinkList case final v?) {
+      return definitionLinkList(v);
+    }
+    if (asDefinition case final v?) {
+      return definition(v);
+    }
+    throw FormatException('Invalid ImplementationResult union value: $value');
+  }
+
+  /// Matches this `ImplementationResult` union against the provided callbacks,
+  /// falling back to [orElse].
+  R maybeWhen<R>({
+    required R Function() orElse,
+    R Function(Definition value)? definition,
+    R Function(List<DefinitionLink> value)? definitionLinkList,
+    R Function()? nullValue,
+  }) {
+    if (isNull) {
+      return nullValue != null ? nullValue() : orElse();
+    }
+    if (asDefinitionLinkList case final v?) {
+      return definitionLinkList != null ? definitionLinkList(v) : orElse();
+    }
+    if (asDefinition case final v?) {
+      return definition != null ? definition(v) : orElse();
+    }
+    return orElse();
+  }
 }
 
 /// Inline union: TypeDefinitionResult.
@@ -2470,20 +4982,56 @@ extension type const TypeDefinitionResult._(Object? value) {
           (value! as Map<String, dynamic>).containsKey('range') ||
       value is List;
 
-  Definition? get asDefinition => value! is Definition
-      ? value! as Definition
-      : isDefinition
-      ? Definition.fromJson(value!)
-      : null;
+  Definition? get asDefinition =>
+      isDefinition ? Definition.fromJson(value!) : null;
 
   bool get isDefinitionLinkList => value is List;
 
-  List<DefinitionLink>? get asDefinitionLinkList =>
-      isDefinitionLinkList ? value! as List<DefinitionLink> : null;
+  List<DefinitionLink>? get asDefinitionLinkList => isDefinitionLinkList
+      ? (value! as List).cast<DefinitionLink>().toList()
+      : null;
 
   bool get isNull => value == null;
 
   Object? get asNull => null;
+
+  /// Exhaustively matches this `TypeDefinitionResult` union against all variants.
+  R when<R>({
+    required R Function(Definition value) definition,
+    required R Function(List<DefinitionLink> value) definitionLinkList,
+    required R Function() nullValue,
+  }) {
+    if (isNull) {
+      return nullValue();
+    }
+    if (asDefinitionLinkList case final v?) {
+      return definitionLinkList(v);
+    }
+    if (asDefinition case final v?) {
+      return definition(v);
+    }
+    throw FormatException('Invalid TypeDefinitionResult union value: $value');
+  }
+
+  /// Matches this `TypeDefinitionResult` union against the provided callbacks,
+  /// falling back to [orElse].
+  R maybeWhen<R>({
+    required R Function() orElse,
+    R Function(Definition value)? definition,
+    R Function(List<DefinitionLink> value)? definitionLinkList,
+    R Function()? nullValue,
+  }) {
+    if (isNull) {
+      return nullValue != null ? nullValue() : orElse();
+    }
+    if (asDefinitionLinkList case final v?) {
+      return definitionLinkList != null ? definitionLinkList(v) : orElse();
+    }
+    if (asDefinition case final v?) {
+      return definition != null ? definition(v) : orElse();
+    }
+    return orElse();
+  }
 }
 
 /// Inline union: DeclarationResult.
@@ -2508,20 +5056,56 @@ extension type const DeclarationResult._(Object? value) {
           (value! as Map<String, dynamic>).containsKey('range') ||
       value is List;
 
-  Declaration? get asDeclaration => value! is Declaration
-      ? value! as Declaration
-      : isDeclaration
-      ? Declaration.fromJson(value!)
-      : null;
+  Declaration? get asDeclaration =>
+      isDeclaration ? Declaration.fromJson(value!) : null;
 
   bool get isDeclarationLinkList => value is List;
 
-  List<DeclarationLink>? get asDeclarationLinkList =>
-      isDeclarationLinkList ? value! as List<DeclarationLink> : null;
+  List<DeclarationLink>? get asDeclarationLinkList => isDeclarationLinkList
+      ? (value! as List).cast<DeclarationLink>().toList()
+      : null;
 
   bool get isNull => value == null;
 
   Object? get asNull => null;
+
+  /// Exhaustively matches this `DeclarationResult` union against all variants.
+  R when<R>({
+    required R Function(Declaration value) declaration,
+    required R Function(List<DeclarationLink> value) declarationLinkList,
+    required R Function() nullValue,
+  }) {
+    if (isNull) {
+      return nullValue();
+    }
+    if (asDeclarationLinkList case final v?) {
+      return declarationLinkList(v);
+    }
+    if (asDeclaration case final v?) {
+      return declaration(v);
+    }
+    throw FormatException('Invalid DeclarationResult union value: $value');
+  }
+
+  /// Matches this `DeclarationResult` union against the provided callbacks,
+  /// falling back to [orElse].
+  R maybeWhen<R>({
+    required R Function() orElse,
+    R Function(Declaration value)? declaration,
+    R Function(List<DeclarationLink> value)? declarationLinkList,
+    R Function()? nullValue,
+  }) {
+    if (isNull) {
+      return nullValue != null ? nullValue() : orElse();
+    }
+    if (asDeclarationLinkList case final v?) {
+      return declarationLinkList != null ? declarationLinkList(v) : orElse();
+    }
+    if (asDeclaration case final v?) {
+      return declaration != null ? declaration(v) : orElse();
+    }
+    return orElse();
+  }
 }
 
 /// Inline union: SemanticTokensFullDeltaResult.
@@ -2567,6 +5151,46 @@ extension type const SemanticTokensFullDeltaResult._(Object? value) {
   bool get isNull => value == null;
 
   Object? get asNull => null;
+
+  /// Exhaustively matches this `SemanticTokensFullDeltaResult` union against all variants.
+  R when<R>({
+    required R Function(SemanticTokens value) semanticTokens,
+    required R Function(SemanticTokensDelta value) semanticTokensDelta,
+    required R Function() nullValue,
+  }) {
+    if (isNull) {
+      return nullValue();
+    }
+    if (asSemanticTokens case final v?) {
+      return semanticTokens(v);
+    }
+    if (asSemanticTokensDelta case final v?) {
+      return semanticTokensDelta(v);
+    }
+    throw FormatException(
+      'Invalid SemanticTokensFullDeltaResult union value: $value',
+    );
+  }
+
+  /// Matches this `SemanticTokensFullDeltaResult` union against the provided callbacks,
+  /// falling back to [orElse].
+  R maybeWhen<R>({
+    required R Function() orElse,
+    R Function(SemanticTokens value)? semanticTokens,
+    R Function(SemanticTokensDelta value)? semanticTokensDelta,
+    R Function()? nullValue,
+  }) {
+    if (isNull) {
+      return nullValue != null ? nullValue() : orElse();
+    }
+    if (asSemanticTokens case final v?) {
+      return semanticTokens != null ? semanticTokens(v) : orElse();
+    }
+    if (asSemanticTokensDelta case final v?) {
+      return semanticTokensDelta != null ? semanticTokensDelta(v) : orElse();
+    }
+    return orElse();
+  }
 }
 
 /// Inline union: InlineCompletionResult.
@@ -2607,7 +5231,9 @@ extension type const InlineCompletionResult._(Object? value) {
       : isInlineCompletionItemList
       ? (value! as List)
             .map(
-              (e) => InlineCompletionItem.fromJson(e as Map<String, dynamic>),
+              (e) => e is InlineCompletionItem
+                  ? e
+                  : InlineCompletionItem.fromJson(e as Map<String, dynamic>),
             )
             .toList()
       : null;
@@ -2615,6 +5241,47 @@ extension type const InlineCompletionResult._(Object? value) {
   bool get isNull => value == null;
 
   Object? get asNull => null;
+
+  /// Exhaustively matches this `InlineCompletionResult` union against all variants.
+  R when<R>({
+    required R Function(InlineCompletionList value) inlineCompletionList,
+    required R Function(List<InlineCompletionItem> value)
+    inlineCompletionItemList,
+    required R Function() nullValue,
+  }) {
+    if (isNull) {
+      return nullValue();
+    }
+    if (asInlineCompletionList case final v?) {
+      return inlineCompletionList(v);
+    }
+    if (asInlineCompletionItemList case final v?) {
+      return inlineCompletionItemList(v);
+    }
+    throw FormatException('Invalid InlineCompletionResult union value: $value');
+  }
+
+  /// Matches this `InlineCompletionResult` union against the provided callbacks,
+  /// falling back to [orElse].
+  R maybeWhen<R>({
+    required R Function() orElse,
+    R Function(InlineCompletionList value)? inlineCompletionList,
+    R Function(List<InlineCompletionItem> value)? inlineCompletionItemList,
+    R Function()? nullValue,
+  }) {
+    if (isNull) {
+      return nullValue != null ? nullValue() : orElse();
+    }
+    if (asInlineCompletionList case final v?) {
+      return inlineCompletionList != null ? inlineCompletionList(v) : orElse();
+    }
+    if (asInlineCompletionItemList case final v?) {
+      return inlineCompletionItemList != null
+          ? inlineCompletionItemList(v)
+          : orElse();
+    }
+    return orElse();
+  }
 }
 
 /// Inline union: CompletionResult.
@@ -2638,7 +5305,11 @@ extension type const CompletionResult._(Object? value) {
       ? value! as List<CompletionItem>
       : isCompletionItemList
       ? (value! as List)
-            .map((e) => CompletionItem.fromJson(e as Map<String, dynamic>))
+            .map(
+              (e) => e is CompletionItem
+                  ? e
+                  : CompletionItem.fromJson(e as Map<String, dynamic>),
+            )
             .toList()
       : null;
 
@@ -2657,6 +5328,44 @@ extension type const CompletionResult._(Object? value) {
   bool get isNull => value == null;
 
   Object? get asNull => null;
+
+  /// Exhaustively matches this `CompletionResult` union against all variants.
+  R when<R>({
+    required R Function(List<CompletionItem> value) completionItemList,
+    required R Function(CompletionList value) completionList,
+    required R Function() nullValue,
+  }) {
+    if (isNull) {
+      return nullValue();
+    }
+    if (asCompletionList case final v?) {
+      return completionList(v);
+    }
+    if (asCompletionItemList case final v?) {
+      return completionItemList(v);
+    }
+    throw FormatException('Invalid CompletionResult union value: $value');
+  }
+
+  /// Matches this `CompletionResult` union against the provided callbacks,
+  /// falling back to [orElse].
+  R maybeWhen<R>({
+    required R Function() orElse,
+    R Function(List<CompletionItem> value)? completionItemList,
+    R Function(CompletionList value)? completionList,
+    R Function()? nullValue,
+  }) {
+    if (isNull) {
+      return nullValue != null ? nullValue() : orElse();
+    }
+    if (asCompletionList case final v?) {
+      return completionList != null ? completionList(v) : orElse();
+    }
+    if (asCompletionItemList case final v?) {
+      return completionItemList != null ? completionItemList(v) : orElse();
+    }
+    return orElse();
+  }
 }
 
 /// Inline union: DefinitionResult.
@@ -2681,20 +5390,56 @@ extension type const DefinitionResult._(Object? value) {
           (value! as Map<String, dynamic>).containsKey('range') ||
       value is List;
 
-  Definition? get asDefinition => value! is Definition
-      ? value! as Definition
-      : isDefinition
-      ? Definition.fromJson(value!)
-      : null;
+  Definition? get asDefinition =>
+      isDefinition ? Definition.fromJson(value!) : null;
 
   bool get isDefinitionLinkList => value is List;
 
-  List<DefinitionLink>? get asDefinitionLinkList =>
-      isDefinitionLinkList ? value! as List<DefinitionLink> : null;
+  List<DefinitionLink>? get asDefinitionLinkList => isDefinitionLinkList
+      ? (value! as List).cast<DefinitionLink>().toList()
+      : null;
 
   bool get isNull => value == null;
 
   Object? get asNull => null;
+
+  /// Exhaustively matches this `DefinitionResult` union against all variants.
+  R when<R>({
+    required R Function(Definition value) definition,
+    required R Function(List<DefinitionLink> value) definitionLinkList,
+    required R Function() nullValue,
+  }) {
+    if (isNull) {
+      return nullValue();
+    }
+    if (asDefinitionLinkList case final v?) {
+      return definitionLinkList(v);
+    }
+    if (asDefinition case final v?) {
+      return definition(v);
+    }
+    throw FormatException('Invalid DefinitionResult union value: $value');
+  }
+
+  /// Matches this `DefinitionResult` union against the provided callbacks,
+  /// falling back to [orElse].
+  R maybeWhen<R>({
+    required R Function() orElse,
+    R Function(Definition value)? definition,
+    R Function(List<DefinitionLink> value)? definitionLinkList,
+    R Function()? nullValue,
+  }) {
+    if (isNull) {
+      return nullValue != null ? nullValue() : orElse();
+    }
+    if (asDefinitionLinkList case final v?) {
+      return definitionLinkList != null ? definitionLinkList(v) : orElse();
+    }
+    if (asDefinition case final v?) {
+      return definition != null ? definition(v) : orElse();
+    }
+    return orElse();
+  }
 }
 
 /// Inline union: DocumentSymbolResult.
@@ -2719,6 +5464,12 @@ extension type const DocumentSymbolResult._(Object? value) {
       (value! as List).first is SymbolInformation ||
       (value! as List).first is Map<String, dynamic> &&
           ((value! as List).first! as Map<String, dynamic>).containsKey(
+            'name',
+          ) &&
+          ((value! as List).first! as Map<String, dynamic>).containsKey(
+            'kind',
+          ) &&
+          ((value! as List).first! as Map<String, dynamic>).containsKey(
             'location',
           );
 
@@ -2727,7 +5478,11 @@ extension type const DocumentSymbolResult._(Object? value) {
       ? value! as List<SymbolInformation>
       : isSymbolInformationList
       ? (value! as List)
-            .map((e) => SymbolInformation.fromJson(e as Map<String, dynamic>))
+            .map(
+              (e) => e is SymbolInformation
+                  ? e
+                  : SymbolInformation.fromJson(e as Map<String, dynamic>),
+            )
             .toList()
       : null;
 
@@ -2753,13 +5508,57 @@ extension type const DocumentSymbolResult._(Object? value) {
       ? value! as List<DocumentSymbol>
       : isDocumentSymbolList
       ? (value! as List)
-            .map((e) => DocumentSymbol.fromJson(e as Map<String, dynamic>))
+            .map(
+              (e) => e is DocumentSymbol
+                  ? e
+                  : DocumentSymbol.fromJson(e as Map<String, dynamic>),
+            )
             .toList()
       : null;
 
   bool get isNull => value == null;
 
   Object? get asNull => null;
+
+  /// Exhaustively matches this `DocumentSymbolResult` union against all variants.
+  R when<R>({
+    required R Function(List<SymbolInformation> value) symbolInformationList,
+    required R Function(List<DocumentSymbol> value) documentSymbolList,
+    required R Function() nullValue,
+  }) {
+    if (isNull) {
+      return nullValue();
+    }
+    if (asSymbolInformationList case final v?) {
+      return symbolInformationList(v);
+    }
+    if (asDocumentSymbolList case final v?) {
+      return documentSymbolList(v);
+    }
+    throw FormatException('Invalid DocumentSymbolResult union value: $value');
+  }
+
+  /// Matches this `DocumentSymbolResult` union against the provided callbacks,
+  /// falling back to [orElse].
+  R maybeWhen<R>({
+    required R Function() orElse,
+    R Function(List<SymbolInformation> value)? symbolInformationList,
+    R Function(List<DocumentSymbol> value)? documentSymbolList,
+    R Function()? nullValue,
+  }) {
+    if (isNull) {
+      return nullValue != null ? nullValue() : orElse();
+    }
+    if (asSymbolInformationList case final v?) {
+      return symbolInformationList != null
+          ? symbolInformationList(v)
+          : orElse();
+    }
+    if (asDocumentSymbolList case final v?) {
+      return documentSymbolList != null ? documentSymbolList(v) : orElse();
+    }
+    return orElse();
+  }
 }
 
 /// Inline union: SymbolResult.
@@ -2781,6 +5580,12 @@ extension type const SymbolResult._(Object? value) {
       (value! as List).first is SymbolInformation ||
       (value! as List).first is Map<String, dynamic> &&
           ((value! as List).first! as Map<String, dynamic>).containsKey(
+            'name',
+          ) &&
+          ((value! as List).first! as Map<String, dynamic>).containsKey(
+            'kind',
+          ) &&
+          ((value! as List).first! as Map<String, dynamic>).containsKey(
             'location',
           );
 
@@ -2789,7 +5594,11 @@ extension type const SymbolResult._(Object? value) {
       ? value! as List<SymbolInformation>
       : isSymbolInformationList
       ? (value! as List)
-            .map((e) => SymbolInformation.fromJson(e as Map<String, dynamic>))
+            .map(
+              (e) => e is SymbolInformation
+                  ? e
+                  : SymbolInformation.fromJson(e as Map<String, dynamic>),
+            )
             .toList()
       : null;
 
@@ -2797,6 +5606,12 @@ extension type const SymbolResult._(Object? value) {
       value is List && (value! as List).isEmpty ||
       (value! as List).first is WorkspaceSymbol ||
       (value! as List).first is Map<String, dynamic> &&
+          ((value! as List).first! as Map<String, dynamic>).containsKey(
+            'name',
+          ) &&
+          ((value! as List).first! as Map<String, dynamic>).containsKey(
+            'kind',
+          ) &&
           ((value! as List).first! as Map<String, dynamic>).containsKey(
             'location',
           );
@@ -2806,11 +5621,55 @@ extension type const SymbolResult._(Object? value) {
       ? value! as List<WorkspaceSymbol>
       : isWorkspaceSymbolList
       ? (value! as List)
-            .map((e) => WorkspaceSymbol.fromJson(e as Map<String, dynamic>))
+            .map(
+              (e) => e is WorkspaceSymbol
+                  ? e
+                  : WorkspaceSymbol.fromJson(e as Map<String, dynamic>),
+            )
             .toList()
       : null;
 
   bool get isNull => value == null;
 
   Object? get asNull => null;
+
+  /// Exhaustively matches this `SymbolResult` union against all variants.
+  R when<R>({
+    required R Function(List<SymbolInformation> value) symbolInformationList,
+    required R Function(List<WorkspaceSymbol> value) workspaceSymbolList,
+    required R Function() nullValue,
+  }) {
+    if (isNull) {
+      return nullValue();
+    }
+    if (asSymbolInformationList case final v?) {
+      return symbolInformationList(v);
+    }
+    if (asWorkspaceSymbolList case final v?) {
+      return workspaceSymbolList(v);
+    }
+    throw FormatException('Invalid SymbolResult union value: $value');
+  }
+
+  /// Matches this `SymbolResult` union against the provided callbacks,
+  /// falling back to [orElse].
+  R maybeWhen<R>({
+    required R Function() orElse,
+    R Function(List<SymbolInformation> value)? symbolInformationList,
+    R Function(List<WorkspaceSymbol> value)? workspaceSymbolList,
+    R Function()? nullValue,
+  }) {
+    if (isNull) {
+      return nullValue != null ? nullValue() : orElse();
+    }
+    if (asSymbolInformationList case final v?) {
+      return symbolInformationList != null
+          ? symbolInformationList(v)
+          : orElse();
+    }
+    if (asWorkspaceSymbolList case final v?) {
+      return workspaceSymbolList != null ? workspaceSymbolList(v) : orElse();
+    }
+    return orElse();
+  }
 }

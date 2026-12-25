@@ -89,13 +89,12 @@ final class TextDocumentManager extends LspFeature {
             List<int>? currentLineStarts = existingDoc.lineStarts;
 
             for (final change in changes) {
-              final fullText = change.asText;
-              if (fullText != null) {
-                text = fullText.text;
-                currentLineStarts = null;
-              } else {
-                final rangeChange = change.asRangeRangeLengthText;
-                if (rangeChange != null) {
+              change.when(
+                text: (fullText) {
+                  text = fullText.text;
+                  currentLineStarts = null;
+                },
+                rangeRangeLengthText: (rangeChange) {
                   final starts = currentLineStarts ??= _computeLineStarts(text);
                   final startOffset = _positionToOffset(
                     text,
@@ -113,8 +112,8 @@ final class TextDocumentManager extends LspFeature {
                     rangeChange.text,
                   );
                   currentLineStarts = null; // Invalidate for subsequent changes
-                }
-              }
+                },
+              );
             }
 
             final updated = LspDocument(
@@ -172,10 +171,6 @@ int _positionToOffset(String text, List<int> starts, Position position) {
 
   if (lineLength > 0 && text.codeUnitAt(nextOffset - 1) == 10) {
     lineLength--;
-
-    if (lineLength > 0 && text.codeUnitAt(nextOffset - 2) == 13) {
-      lineLength--;
-    }
   }
 
   final char = position.character.clamp(0, lineLength);

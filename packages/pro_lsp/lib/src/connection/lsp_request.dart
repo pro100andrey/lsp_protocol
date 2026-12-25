@@ -1,5 +1,5 @@
-import '../connection/lsp_connection.dart';
 import 'cancellation_token.dart';
+import 'lsp_connection.dart';
 
 /// Context object provided to every LSP request and notification handler.
 ///
@@ -24,11 +24,11 @@ import 'cancellation_token.dart';
 ///
 ///   // Access the connection for advanced operations
 ///   context.connection.sendNotification(
-///     NotificationMethod.windowLogMessage,
+///     NotificationMethod.logMessage,
 ///     ...,
 ///   );
 ///
-///   return CompletionList(items: []);
+///   return CompletionResult.completionList(CompletionList(items: []));
 /// });
 /// ```
 ///
@@ -61,9 +61,9 @@ final class LspRequest {
   /// Matches the `method` field of the JSON-RPC request or notification.
   final String method;
 
-  /// Token for handling client-side request cancellation.
+  /// Token for handling peer-initiated request cancellation.
   ///
-  /// When the client sends a `$ /cancelRequest` notification, this token
+  /// When the peer sends a `$/cancelRequest` notification, this token
   /// is cancelled. Handlers should check [CancellationToken.isCancelled]
   /// or call [CancellationToken.throwIfCancelled] at natural abort points
   /// to respect cancellation.

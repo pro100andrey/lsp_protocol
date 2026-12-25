@@ -9,6 +9,10 @@ import '../generated/models/structures.dart';
 import '../generated/models/unions.dart';
 import '../transport/lsp_byte_stream_channel.dart';
 
+export '../connection/cancellation_token.dart';
+export '../connection/lsp_request.dart';
+export '../connection/lsp_state.dart';
+export '../connection/middleware.dart' hide composeMiddlewares;
 export '../generated/client/client_api.dart';
 
 /// Top-level LSP client.
@@ -23,7 +27,12 @@ final class LspClient extends LspEndpoint {
   LspClient.fromChannel(StreamChannel<List<int>> channel)
     : this._(LspByteStreamChannel.fromByteChannel(channel));
 
-  LspClient._(super.result);
+  /// Creates a client from a pre-decoded JSON-RPC [StreamChannel<Object?>]
+  /// (e.g. WebSocket frames or in-memory test channels).
+  LspClient.fromJsonChannel(super.channel)
+    : super.fromJsonChannel(role: .client);
+
+  LspClient._(super.result) : super(role: .client);
 
   var _isListening = false;
 
@@ -59,18 +68,6 @@ final class LspClient extends LspEndpoint {
 
   /// Starts the client, performs the `initialize` handshake, and waits for the
   /// server to be ready.
-  ///
-  /// This is the recommended way to start an LSP client as it handles the
-  /// mandatory protocol sequence automatically. It begins listening internally,
-  /// so do **not** also call [listen] — the two are mutually exclusive entry
-  /// points (calling either after the client is already listening throws a
-  /// [StateError]). Use the lower-level [listen] only when you intend to drive
-  /// the `initialize`/`initialized` handshake yourself.
-  ///
-  /// [clientInfo] identifies this client to the server (e.g.
-  /// `(name: 'my-editor', version: '1.0.0')`). [processId] is the parent
-  /// process ID reported to the server; it defaults to the current process
-  /// [pid].
   Future<InitializeResult> start({
     required ClientCapabilities capabilities,
     String? rootUri,
@@ -84,10 +81,11 @@ final class LspClient extends LspEndpoint {
     }
     _isListening = true;
 
-    // Start listening
+    // Start listening before sending initialize so server→client messages
+    // permitted during initialization (e.g. window/logMessage, $/progress,
+    // window/showMessageRequest) are received.
     unawaited(connection.listen());
 
-    // 1. Send initialize
     InitializeResult result;
     try {
       result = await server.general.initialize(
@@ -110,25 +108,27 @@ final class LspClient extends LspEndpoint {
 
     serverCapabilities = result.capabilities;
 
-    // 2. Send initialized notification
+    // Send initialized notification (connection is already marked initialized
+    // automatically when the initialize response succeeded).
     server.general.initialized(const InitializedParams());
 
-    // 3. Advance our own connection state so incoming server→client messages
-    //    pass _verifyState. The state machine only auto-advances on an
-    //    *incoming* initialize request, which a client never receives.
-    connection.markInitialized();
-
     return result;
+  }
+
+  /// Gracefully shuts down the connected server by sending `shutdown`, then
+  /// `exit`, and finally closing this client's transport.
+  Future<void> shutdown({Duration? timeout}) async {
+    try {
+      await server.general.shutdown(timeout: timeout);
+    } finally {
+      server.general.exit();
+      await close();
+    }
   }
 
   // Lifecycle & State
 
   /// Starts processing incoming messages without performing the handshake.
-  ///
-  /// Low-level alternative to [start]: use it when you want to send the
-  /// `initialize` request and `initialized` notification yourself (e.g. to
-  /// customize the sequence). Most callers should use [start] instead. Throws a
-  /// [StateError] if the client is already listening (including after [start]).
   Future<void> listen() {
     if (_isListening) {
       throw StateError('Client has already started listening.');

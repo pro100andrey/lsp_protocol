@@ -258,9 +258,9 @@ void main() {
         final error = response['error'] as Map<String, dynamic>;
         expect(error['code'], LspErrorCodes.invalidParams);
         expect(error['message'], 'bad params');
-        // json_rpc_2 augments error `data` with the originating `request`, so
-        // assert our payload is present rather than exact-matching the map.
-        expect(error['data'], containsPair('field', 'uri'));
+        // Custom JSON-RPC peer preserves LspException.data verbatim without
+        // injecting a synthetic `request` field.
+        expect(error['data'], equals({'field': 'uri'}));
       });
     });
   });

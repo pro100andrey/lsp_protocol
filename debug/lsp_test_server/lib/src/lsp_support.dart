@@ -2,7 +2,6 @@
 // and inlined here (the test server is currently the only consumer).
 //
 // Re-exported from one file so feature code keeps a single import.
-export 'capabilities.dart';
 export 'config.dart';
 export 'diagnostics.dart';
 export 'dialog.dart';

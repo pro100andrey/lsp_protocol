@@ -2,10 +2,11 @@
 
 import 'dart:async';
 
+import '../../connection/cancellation_token.dart';
 import '../../connection/lsp_connection.dart';
 import '../../connection/lsp_exception.dart';
-import '../../server/cancellation_token.dart';
-import '../../server/lsp_request.dart';
+import '../../connection/lsp_request.dart';
+import '../../connection/params_parser.dart';
 import '../models/structures.dart';
 import '../models/unions.dart';
 
@@ -151,7 +152,7 @@ extension type ServerTextDocumentHandlers(LspConnection _c) {
       LspRequest context,
     )
     handler,
-  ) => _c.registerRequestHandler(.full, (j, c) async {
+  ) => _c.registerRequestHandler(.semanticTokensFull, (j, c) async {
     final params = parseParams(j, SemanticTokensParams.fromJson);
     final result = await handler(params, c);
     return result?.toJson();
@@ -164,7 +165,7 @@ extension type ServerTextDocumentHandlers(LspConnection _c) {
       LspRequest context,
     )
     handler,
-  ) => _c.registerRequestHandler(.delta, (j, c) async {
+  ) => _c.registerRequestHandler(.semanticTokensFullDelta, (j, c) async {
     final params = parseParams(j, SemanticTokensDeltaParams.fromJson);
     final result = await handler(params, c);
     return result.toJson();
@@ -177,7 +178,7 @@ extension type ServerTextDocumentHandlers(LspConnection _c) {
       LspRequest context,
     )
     handler,
-  ) => _c.registerRequestHandler(.range, (j, c) async {
+  ) => _c.registerRequestHandler(.semanticTokensRange, (j, c) async {
     final params = parseParams(j, SemanticTokensRangeParams.fromJson);
     final result = await handler(params, c);
     return result?.toJson();
@@ -866,7 +867,7 @@ extension type ServerWindowHandlers(LspConnection _c) {
       LspRequest context,
     )
     handler,
-  ) => _c.registerNotificationHandler(.cancel, (j, c) async {
+  ) => _c.registerNotificationHandler(.workDoneProgressCancel, (j, c) async {
     final params = parseParams(j, WorkDoneProgressCancelParams.fromJson);
     await handler(params, c);
   });
@@ -964,7 +965,7 @@ extension type ServerWorkspaceSender(LspConnection _c) {
       token: token,
       timeout: timeout,
     );
-    return (raw as List).map((e) => LSPAny.fromJson(e as Object)).toList();
+    return (raw as List).map((e) => LSPAny.fromJson(e as Object?)).toList();
   }
 
   /// Sends the `workspace/foldingRange/refresh` request to the client.
@@ -977,7 +978,7 @@ extension type ServerWorkspaceSender(LspConnection _c) {
     Duration? timeout,
   }) async {
     await _c.sendRequest(
-      .workspaceFoldingRangeRefresh,
+      .foldingRangeRefresh,
       null,
       token: token,
       timeout: timeout,
@@ -994,7 +995,7 @@ extension type ServerWorkspaceSender(LspConnection _c) {
     Duration? timeout,
   }) async {
     await _c.sendRequest(
-      .workspaceSemanticTokensRefresh,
+      .semanticTokensRefresh,
       null,
       token: token,
       timeout: timeout,
@@ -1011,7 +1012,7 @@ extension type ServerWorkspaceSender(LspConnection _c) {
     Duration? timeout,
   }) async {
     await _c.sendRequest(
-      .workspaceInlineValueRefresh,
+      .inlineValueRefresh,
       null,
       token: token,
       timeout: timeout,
@@ -1028,7 +1029,7 @@ extension type ServerWorkspaceSender(LspConnection _c) {
     Duration? timeout,
   }) async {
     await _c.sendRequest(
-      .workspaceInlayHintRefresh,
+      .inlayHintRefresh,
       null,
       token: token,
       timeout: timeout,
@@ -1045,7 +1046,7 @@ extension type ServerWorkspaceSender(LspConnection _c) {
     Duration? timeout,
   }) async {
     await _c.sendRequest(
-      .workspaceDiagnosticRefresh,
+      .diagnosticRefresh,
       null,
       token: token,
       timeout: timeout,
@@ -1062,7 +1063,7 @@ extension type ServerWorkspaceSender(LspConnection _c) {
     Duration? timeout,
   }) async {
     await _c.sendRequest(
-      .workspaceCodeLensRefresh,
+      .codeLensRefresh,
       null,
       token: token,
       timeout: timeout,
@@ -1102,7 +1103,7 @@ extension type ServerWindowSender(LspConnection _c) {
     Duration? timeout,
   }) async {
     await _c.sendRequest(
-      .create,
+      .workDoneProgressCreate,
       params.toJson(),
       token: token,
       timeout: timeout,

@@ -1,12 +1,7 @@
 part of 'codegen_type.dart';
 
-/// Code generation utilities for casting JSON values to resolved Dart types
-/// during deserialization. Provides methods to generate type guards, casts,
-/// and conversions for all supported type variants including core types,
-/// classes, enums, aliases, lists, maps, inline records, and tuples.
-
-/// Extension on [ResolvedType] to generate code for casting JSON values
-/// to the appropriate Dart types during deserialization.
+/// Code generation utilities for casting/decoding JSON values to resolved Dart
+/// types during deserialization.
 extension ResolvedTypeCodegenX on ResolvedType {
   static TypeReference _listOf(Reference type) => TypeReference(
     (b) => b
@@ -14,10 +9,8 @@ extension ResolvedTypeCodegenX on ResolvedType {
       ..types.add(type),
   );
 
-  /// Generates a cast expression that converts a JSON value to the target
-  /// [ResolvedType], wrapped with an `is$capSuffix` guard.
-  ///
-  /// Returns a [Spec] containing the conditional cast logic.
+  /// Generates a cast expression converting a JSON value to this
+  /// [ResolvedType], guarded by `is$capSuffix`.
   Spec castExpression(
     Reference typeRef,
     String capSuffix,
@@ -37,6 +30,13 @@ extension ResolvedTypeCodegenX on ResolvedType {
         ]),
         capSuffix,
       ),
+      // Open enums are extension types erased to their representation primitive
+      // — never emit `value is OpenEnum`.
+      EnumType(:final ref) when ref.supportsCustomValues =>
+        refer('is$capSuffix').conditional(
+          refer(ref.name).newInstanceNamed('fromJson', [val]),
+          literalNull,
+        ),
       EnumType(:final ref) => _castUnion(
         val,
         refer(ref.name),
@@ -48,27 +48,28 @@ extension ResolvedTypeCodegenX on ResolvedType {
       AliasType(:final ref) => _castAlias(val, ref, capSuffix, ctx),
       ListType(:final element) => _castList(val, element, capSuffix, ctx),
       MapType() => _castSimple(val, capSuffix, jsonMapRef),
-      InlineRecord(:final fields) => _castInlineRecord(val, fields, capSuffix),
-      TupleType(:final items) => _castTuple(val, items, capSuffix),
+      InlineRecord(:final fields) => _castInlineRecord(
+        val,
+        fields,
+        capSuffix,
+        ctx,
+      ),
+      TupleType(:final items) => _castTuple(val, items, capSuffix, ctx),
       _ => _castSimple(val, capSuffix, refer(typeName)),
     };
   }
 
-  /// Generates a cast expression for core Dart types (int, String, bool, etc.)
-  /// or null. Returns null when `is$capSuffix` is false.
   Expression _castDartCore(Expression val, String typeName, String capSuffix) {
     if (typeName == 'Null') {
       return literalNull;
     }
 
     final typeRef = refer(typeName);
-
     return refer('is$capSuffix').conditional(val.bareAsA(typeRef), literalNull);
   }
 
-  /// Generates a cast expression for union types, checking if the value
-  /// is an instance of the target type and either casting it or performing
-  /// a conversion via [conversion].
+  /// Generates a runtime check + fallback conversion for real (non-erased)
+  /// Dart classes and closed enums.
   Expression _castUnion(
     Expression val,
     Reference ref,
@@ -81,8 +82,13 @@ extension ResolvedTypeCodegenX on ResolvedType {
         refer('is$capSuffix').conditional(conversion(), literalNull),
       );
 
-  /// Generates a cast expression for alias types, delegating to [_castUnion]
-  /// for sealed union or scalar union aliases, or to [_castSimple] otherwise.
+  /// Generates a cast expression for alias types.
+  ///
+  /// Union and open-enum `extension type`s are erased at runtime to `Object` /
+  /// `Object?` / primitive types, so `value is AliasName` would always be
+  /// `true` and corrupt sibling variants (e.g. `HoverContents.asMarkedString`
+  /// wrapping a `MarkupContent` map). Always guard erased types strictly with
+  /// `is$capSuffix`.
   Expression _castAlias(
     Expression val,
     ResolvedAlias ref,
@@ -91,25 +97,20 @@ extension ResolvedTypeCodegenX on ResolvedType {
   ) {
     final aliasRef = refer(ref.name);
     if (ctx.sealedUnionNames.contains(ref.name) ||
-        ctx.scalarUnionNames.contains(ref.name)) {
-      return _castUnion(
-        val,
-        aliasRef,
-        () => aliasRef.newInstanceNamed('fromJson', [val]),
-        capSuffix,
+        (ctx.enumMap[ref.name]?.supportsCustomValues ?? false)) {
+      return refer('is$capSuffix').conditional(
+        aliasRef.newInstanceNamed('fromJson', [val]),
+        literalNull,
       );
     }
     return _castSimple(val, capSuffix, aliasRef);
   }
 
-  /// Generates a simple cast expression that checks `is$capSuffix` and casts
-  /// [val] to [typeRef], returning null when the guard is false.
   Expression _castSimple(Expression val, String capSuffix, Reference typeRef) =>
       refer('is$capSuffix').conditional(val.bareAsA(typeRef), literalNull);
 
-  /// Generates a cast expression for list types, handling class types,
-  /// alias types (sealed union or scalar unions), and simple element types.
-  /// Returns a conditional expression that maps over the list elements.
+  /// Generates a cast expression for list types, avoiding `is List<Alias>` for
+  /// erased extension-type elements and recursively decoding element types.
   Expression _castList(
     Expression val,
     ResolvedType element,
@@ -123,21 +124,48 @@ extension ResolvedTypeCodegenX on ResolvedType {
       ClassType(:final ref) => _castListBlock(
         val,
         refer(ref.name),
-        (e) => _fromJsonExpr(e, refer(ref.name)),
+        (e) => _decodeNestedValue(element, e, ctx),
         capSuffix,
+        isErasedElement: false,
       ),
-      AliasType(:final ref)
-          when ctx.sealedUnionNames.contains(ref.name) ||
-              ctx.scalarUnionNames.contains(ref.name) =>
+      AliasType(:final ref) when ctx.sealedUnionNames.contains(ref.name) =>
         _castListBlock(
           val,
           refer(ref.name),
-          (e) => refer(ref.name).newInstanceNamed('fromJson', [
-            e.bareAsA(refer('Object')),
-          ]),
+          (e) => _decodeNestedValue(element, e, ctx),
           capSuffix,
+          isErasedElement: true,
         ),
-      _ => _castSimple(val, capSuffix, _listOf(refer(elName))),
+      EnumType(:final ref) when ref.supportsCustomValues => _castListBlock(
+        val,
+        refer(ref.name),
+        (e) => _decodeNestedValue(element, e, ctx),
+        capSuffix,
+        isErasedElement: true,
+      ),
+      EnumType(:final ref) => _castListBlock(
+        val,
+        refer(ref.name),
+        (e) => _decodeNestedValue(element, e, ctx),
+        capSuffix,
+        isErasedElement: false,
+      ),
+      ListType() => _castListBlock(
+        val,
+        refer(elName),
+        (e) => _decodeNestedValue(element, e, ctx),
+        capSuffix,
+        isErasedElement: true,
+      ),
+      _ => refer('is$capSuffix').conditional(
+        val
+            .asA(refer('List'))
+            .property('cast')
+            .call([], {}, [refer(elName)])
+            .property('toList')
+            .call([]),
+        literalNull,
+      ),
     };
   }
 
@@ -145,14 +173,22 @@ extension ResolvedTypeCodegenX on ResolvedType {
     Expression val,
     Reference elRef,
     Expression Function(Expression e) convert,
-    String capSuffix,
-  ) {
+    String capSuffix, {
+    required bool isErasedElement,
+  }) {
     final mapExpr = _listMapExpr(val, convert);
-    return _castBlock(val, _listOf(elRef), mapExpr, capSuffix);
+    if (isErasedElement) {
+      return refer('is$capSuffix').conditional(mapExpr, literalNull);
+    }
+    final listTypeRef = _listOf(elRef);
+    return val
+        .isA(listTypeRef)
+        .conditional(
+          val.bareAsA(listTypeRef),
+          refer('is$capSuffix').conditional(mapExpr, literalNull),
+        );
   }
 
-  /// Creates a `.map().toList()` expression on [val], applying [convert]
-  /// to each element after casting to [List].
   Expression _listMapExpr(
     Expression val,
     Expression Function(Expression e) convert,
@@ -170,69 +206,111 @@ extension ResolvedTypeCodegenX on ResolvedType {
       .property('toList')
       .call([]);
 
-  /// Generates a cast expression for block types (class/alias list elements),
-  /// checking if [val] is an instance of [typeRef] and casting it, or
-  /// performing a map conversion via [mapExpr] when `is$capSuffix` is true.
-  Expression _castBlock(
-    Expression val,
-    Reference typeRef,
-    Expression mapExpr,
-    String capSuffix,
-  ) => val
-      .isA(typeRef)
-      .conditional(
-        val.bareAsA(typeRef),
-        refer('is$capSuffix').conditional(mapExpr, literalNull),
-      );
+  /// Recursively decodes a single nested JSON value [expr] into [type].
+  Expression _decodeNestedValue(
+    ResolvedType type,
+    Expression expr,
+    CodegenContext ctx, {
+    bool optional = false,
+  }) {
+    final isNullable = optional || type is NullableType;
+    final actual = type.nonNull;
 
-  /// Generates a `ClassName.fromJson(value)` expression for [expr] using
-  /// [classRef].
-  Expression _fromJsonExpr(Expression expr, Reference classRef) =>
-      classRef.newInstanceNamed('fromJson', [expr.bareAsA(jsonMapRef)]);
+    Expression wrapNullable(Expression nonNullExpr) => isNullable
+        ? expr.notEqualTo(literalNull).conditional(nonNullExpr, literalNull)
+        : nonNullExpr;
 
-  /// Generates code to cast a JSON map to an inline record type by iterating
-  /// over [fields], casting each field value appropriately, and returning
-  /// a record literal. Returns a [Code] block with an `is$capSuffix` guard.
+    return switch (actual) {
+      ClassType(:final ref) => (() {
+        final classRef = refer(ref.name);
+        final fromJson = classRef.newInstanceNamed('fromJson', [
+          expr.bareAsA(jsonMapRef),
+        ]);
+        final castOrCreate = expr
+            .isA(classRef)
+            .conditional(
+              expr is Reference ? expr : expr.bareAsA(classRef),
+              fromJson,
+            );
+        return wrapNullable(castOrCreate);
+      })(),
+      EnumType(:final ref) when ref.supportsCustomValues => wrapNullable(
+        refer(ref.name).newInstanceNamed('fromJson', [expr]),
+      ),
+      EnumType(:final ref) => (() {
+        final enumRef = refer(ref.name);
+        final decoded = enumRef.property('decode').call([
+          expr.bareAsA(refer(ref.valueType)),
+        ]).nullChecked;
+        final castOrDecode = expr
+            .isA(enumRef)
+            .conditional(
+              expr is Reference ? expr : expr.bareAsA(enumRef),
+              decoded,
+            );
+        return wrapNullable(castOrDecode);
+      })(),
+      AliasType(:final ref) when ctx.sealedUnionNames.contains(ref.name) =>
+        (() {
+          final allowNull = ctx.aliasUnionHasNull(ref.name);
+          final arg = allowNull ? expr : expr.bareAsA(refer('Object'));
+          final constructed = refer(
+            ref.name,
+          ).newInstanceNamed('fromJson', [arg]);
+          return isNullable && !allowNull
+              ? expr
+                    .notEqualTo(literalNull)
+                    .conditional(constructed, literalNull)
+              : constructed;
+        })(),
+      AliasType(:final ref)
+          when ctx.enumMap[ref.name]?.supportsCustomValues ?? false =>
+        wrapNullable(refer(ref.name).newInstanceNamed('fromJson', [expr])),
+      ListType(:final element) => wrapNullable(
+        _listMapExpr(expr, (e) => _decodeNestedValue(element, e, ctx)),
+      ),
+      InlineRecord(:final fields) => (() {
+        final emitter = DartEmitter();
+        final fieldStrs = [
+          for (final f in fields)
+            '${f.name}: ${_decodeNestedValue(
+              f.type,
+              expr.asA(jsonMapRef).index(literalString(f.name)),
+              ctx,
+              optional: f.optional,
+            ).accept(emitter)}',
+        ];
+        return wrapNullable(CodeExpression(Code('(${fieldStrs.join(', ')})')));
+      })(),
+      _ => (() {
+        final needsNullable = isNullable && actual.dartNameOrNull != 'Object?';
+        final target = '${dartTypeName(actual)}${needsNullable ? '?' : ''}';
+        return expr.bareAsA(refer(target));
+      })(),
+    };
+  }
+
   Code _castInlineRecord(
     Expression val,
     List<ResolvedProperty> fields,
     String capSuffix,
+    CodegenContext ctx,
   ) {
     final emitter = DartEmitter();
     final mapVar = refer('map');
     final mapDecl = fields.isNotEmpty
-        ? declareFinal(
-            'map',
-          ).assign(val.bareAsA(refer('Map<String, dynamic>'))).statement
+        ? declareFinal('map').assign(val.bareAsA(jsonMapRef)).statement
         : null;
 
-    final fieldExprs = <String>[];
-    for (final f in fields) {
-      final fActual = f.type.nonNull;
-      final mapAccess = mapVar.index(literalString(f.name));
-
-      final fieldExpr = switch (fActual) {
-        ClassType(:final ref) => (() {
-          final fClassRef = refer(ref.name);
-          final fromJson = _fromJsonExpr(mapAccess, fClassRef);
-          final castOrCreate = mapAccess
-              .isA(fClassRef)
-              .conditional(mapAccess.bareAsA(fClassRef), fromJson);
-          return f.optional
-              ? mapAccess
-                    .notEqualTo(literalNull)
-                    .conditional(castOrCreate, literalNull)
-              : castOrCreate;
-        })(),
-        _ => (() {
-          final isNullable = f.optional || f.type is NullableType;
-          final fTypeName = '${dartTypeName(fActual)}${isNullable ? '?' : ''}';
-          return mapAccess.bareAsA(refer(fTypeName));
-        })(),
-      };
-
-      fieldExprs.add('${f.name}: ${fieldExpr.accept(emitter)}');
-    }
+    final fieldExprs = <String>[
+      for (final f in fields)
+        '${f.name}: ${_decodeNestedValue(
+          f.type,
+          mapVar.index(literalString(f.name)),
+          ctx,
+          optional: f.optional,
+        ).accept(emitter)}',
+    ];
 
     final recordCode = Code('return (${fieldExprs.join(', ')});');
     return Block.of([
@@ -244,25 +322,28 @@ extension ResolvedTypeCodegenX on ResolvedType {
     ]);
   }
 
-  /// Generates code to cast a JSON list to a tuple type by iterating over
-  /// [items], casting each element by its index, and returning a record
-  /// literal. Returns a [Code] block with an `is$capSuffix` guard.
-  Code _castTuple(Expression val, List<ResolvedType> items, String capSuffix) {
+  Code _castTuple(
+    Expression val,
+    List<ResolvedType> items,
+    String capSuffix,
+    CodegenContext ctx,
+  ) {
     final listVar = refer('list');
     final listDecl = declareFinal(
       'list',
     ).assign(val.bareAsA(refer('List'))).statement;
     final emitter = DartEmitter();
 
-    final positionalExprs = <String>[];
-    for (var i = 0; i < items.length; i++) {
-      final typeName = dartTypeName(items[i]);
-      final expr = listVar.index(literalNum(i)).bareAsA(refer(typeName));
-      positionalExprs.add(expr.accept(emitter).toString());
-    }
+    final positionalExprs = <String>[
+      for (var i = 0; i < items.length; i++)
+        _decodeNestedValue(
+          items[i],
+          listVar.index(literalNum(i)),
+          ctx,
+        ).accept(emitter).toString(),
+    ];
 
     final recordCode = Code('return (${positionalExprs.join(', ')});');
-
     return Block.of([
       ifStatement(refer('is$capSuffix'), .of([listDecl, recordCode])),
       literalNull.returned.statement,
@@ -270,8 +351,6 @@ extension ResolvedTypeCodegenX on ResolvedType {
   }
 
   /// Converts a [ResolvedType] to its Dart type name as a String.
-  /// Handles all resolved type variants including core types, classes,
-  /// enums, aliases, collections, unions, tuples, and inline records.
   static String dartTypeName(ResolvedType type) => switch (type) {
     DartCoreType(:final dartName) => dartName,
     ClassType(:final ref) => ref.name,
@@ -285,5 +364,12 @@ extension ResolvedTypeCodegenX on ResolvedType {
     TupleType(:final items) => '(${items.map(dartTypeName).join(', ')})',
     StringLiteralType() => 'String',
     InlineRecord() => 'Object',
+  };
+}
+
+extension on ResolvedType {
+  String? get dartNameOrNull => switch (this) {
+    DartCoreType(:final dartName) => dartName,
+    _ => null,
   };
 }

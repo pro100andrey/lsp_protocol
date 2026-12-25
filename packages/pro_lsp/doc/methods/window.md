@@ -223,7 +223,7 @@ Send it (server):
 
 ```dart
 server.client.telemetry.event(
-  const LSPAny.lSPObject({'e': LSPAny.string('x')}),
+  const LSPAny.lspObject({'e': LSPAny.string('x')}),
 );
 ```
 
